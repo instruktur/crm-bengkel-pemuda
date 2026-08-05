@@ -1,0 +1,36 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+$routes->get('/', 'Home::index');
+
+$routes->get('login', 'AuthController::loginForm');
+$routes->post('login', 'AuthController::attemptLogin');
+$routes->get('logout', 'AuthController::logout');
+
+$routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
+    $routes->get('dashboard/wip-aging', 'DashboardController::wipAging');
+    $routes->get('dashboard/kpi-sa', 'DashboardController::kpiSa');
+    $routes->get('dashboard/kpi-mech', 'DashboardController::kpiMech');
+    $routes->get('dashboard/nba-nbo', 'DashboardController::nbaNbo');
+    $routes->get('dashboard/nba-nbo/export', 'DashboardController::nbaNboExport');
+    $routes->get('dashboard/sublet', 'DashboardController::sublet');
+    $routes->get('dashboard/parts', 'DashboardController::parts');
+
+    $routes->group('', ['filter' => 'admin'], static function (RouteCollection $routes) {
+        $routes->get('import', 'ImportController::index');
+        $routes->post('import/upload', 'ImportController::upload');
+
+        $routes->get('users', 'UserManagementController::index');
+        $routes->get('users/create', 'UserManagementController::createForm');
+        $routes->post('users', 'UserManagementController::store');
+        $routes->get('users/(:num)/edit', 'UserManagementController::editForm/$1');
+        $routes->post('users/(:num)', 'UserManagementController::update/$1');
+        $routes->post('users/(:num)/toggle-active', 'UserManagementController::toggleActive/$1');
+
+        $routes->get('kpi-targets', 'KpiTargetController::index');
+        $routes->get('kpi-targets/(:num)/(:num)/edit', 'KpiTargetController::editForm/$1/$2');
+        $routes->post('kpi-targets/(:num)/(:num)', 'KpiTargetController::save/$1/$2');
+    });
+});
