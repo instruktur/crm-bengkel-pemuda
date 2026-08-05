@@ -329,6 +329,23 @@ Isi/redaksi tawaran spesifik per sel masih akan difinalisasi — kemungkinan adm
 - **View**: `app/Views/kpi_targets/index.php` (tabel 12 bulan, kolom ringkas: Jumlah SA/Hari Kerja/Target Unit Entry/Target Revenue, badge "belum diisi" untuk bulan kosong), `app/Views/kpi_targets/form.php` (form lengkap semua field, dikelompokkan: Dasar / KPI SA Unit Entry / KPI SA Revenue).
 - **Diuji end-to-end** pakai akun admin sementara (dibuat & dihapus lagi): (1) tahun baru (2027) menampilkan 12 bulan kosong dengan link "Isi"; (2) isi bulan Januari 2027 → tersimpan benar, muncul pesan sukses, list menampilkan angkanya; (3) edit ulang bulan yang sama dengan nilai baru → ter-update (bukan bikin baris baru, `COUNT(*)` tetap 1 untuk kombinasi tahun+bulan itu). Data test sudah dihapus, tabel `kpi_targets` kembali ke isi asli (1 baris nyata untuk 2026-07 yang sudah ada sebelum fitur ini dibangun).
 
+## 22. Redesign Target KPI SA — PDS/SBI/TWC/SBE/GRP/LUB individual (implementasi, 2026-08-05)
+
+Menggantikan cara input target CPUS/NON CPUS di Bagian 21 (disepakati sebelumnya, awalnya ditunda, sekarang sudah dikoding & diuji).
+
+- **Migration** `2026-01-01-000020_AlterKpiTargetsCategorySplit.php` — ALTER tabel `kpi_targets` (bukan ubah migration lama yang sudah jalan): tambah `target_pds`, `target_sbi`, `target_twc`, `target_sbe`, `target_grp`, `target_lub`, `pct_grp` (default 98), `pct_lub` (default 2); hapus `target_rtj`.
+- **Formula turunan** (dihitung di `KpiTargetController::save()`, bukan input manual):
+  ```
+  target_non_cpus   = target_pds + target_sbi + target_twc
+  target_unit_entry = target_cpus + target_non_cpus
+  target_grp = round((target_cpus - target_sbe) × pct_grp / 100)
+  target_lub = round((target_cpus - target_sbe) × pct_lub / 100)
+  ```
+- **Form** (`app/Views/kpi_targets/form.php`) — input langsung: PDS, SBI, TWC, SBE, CPUS, %GRP, %LUB (Jumlah SA/Hari Kerja/Revenue tidak berubah). NON CPUS/GRP/LUB/Unit Entry ditampilkan sebagai **preview hitung otomatis** (JS live-calculate saat mengetik, `<strong id="calc-...">`) — bukan field input. RTJ dihapus dari form.
+- **Dashboard KPI SA**: tile RTJ dihapus dari ringkasan perusahaan. Tabel KPI Unit (lihat Bagian 15) sudah dirancang forward-compatible sebelumnya (referensi `target_sbe`/`target_grp` sudah ada di kode) — begitu kolom ini terisi lewat form baru, %SBE dan %GRP otomatis muncul tanpa perlu ubah tampilan lagi.
+- **Diuji end-to-end** terhadap periode dengan data asli (2026-07, setelah backup & restore nilai aslinya): submit PDS=50/SBI=50/TWC=54/SBE=1100/CPUS=2354/%GRP=98/%LUB=2 → tersimpan `target_non_cpus=154` (cocok), `target_unit_entry=2508` (cocok), `target_grp=1229`, `target_lub=25` (pembulatan benar). Dashboard KPI Unit terverifikasi menampilkan %SBE dan %GRP yang benar untuk tiap SA (mis. ABI: SBE 98/target-per-SA 91,67 = 107%; GRP 86/target-per-SA 102,4 = 84% — cocok dengan hitungan manual). Data target 2026-07 dikembalikan persis ke nilai asli setelah pengujian (via SQL restore, bukan lewat form, karena form tidak bisa merekonstruksi breakdown PDS/SBI/TWC yang belum pernah ada sebelumnya — kolom itu akan kosong/0 sampai user isi ulang sendiri lewat form baru).
+- **Urutan & isi tile "KPI Cabang" diperbarui** (2026-08-05): Unit Entry, NON CPUS, CPUS, SBE, GRP, Jasa, Part Sales (data `genuine`, dulu berlabel "Part Genuine"), Aditif (data `non_genuine`, dulu berlabel "Part Non-Genuine"), Sublet, Revenue. Murni perubahan label & urutan array `$kpiItems` di view, tidak ada perubahan service/skema.
+
 ## 10. Tabel Database (implementasi final)
 
 Master: `branches`, `klp_categories` (seeded), `service_advisors`, `mechanics`, `oil_products`, `item_category_rules` (seeded), `kpi_targets`, `nba_nbo_rules` (seeded, 36 baris).

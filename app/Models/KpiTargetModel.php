@@ -10,7 +10,9 @@ class KpiTargetModel extends Model
     protected $primaryKey       = 'id';
     protected $allowedFields    = [
         'tahun', 'bulan', 'jumlah_sa', 'hari_kerja',
-        'target_unit_entry', 'target_cpus', 'target_non_cpus', 'target_rtj',
+        'target_pds', 'target_sbi', 'target_twc', 'target_non_cpus',
+        'target_sbe', 'target_grp', 'target_lub', 'pct_grp', 'pct_lub', 'target_cpus',
+        'target_unit_entry',
         'target_jasa', 'target_genuine', 'target_non_genuine', 'target_sublet', 'target_revenue',
     ];
     protected $useTimestamps    = true;
