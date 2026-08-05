@@ -58,18 +58,39 @@ function val(string $field, $target, $default = ''): string
         </fieldset>
 
         <fieldset>
-            <legend>KPI SA — Unit Entry</legend>
-            <label for="target_unit_entry">Target Unit Entry</label>
-            <input type="number" step="1" name="target_unit_entry" id="target_unit_entry" value="<?= esc(val('target_unit_entry', $target, 0)) ?>" min="0">
+            <legend>KPI Unit — NON CPUS</legend>
+            <label for="target_pds">Target PDS</label>
+            <input type="number" step="1" name="target_pds" id="target_pds" value="<?= esc(val('target_pds', $target, 0)) ?>" min="0">
+
+            <label for="target_sbi">Target SBI</label>
+            <input type="number" step="1" name="target_sbi" id="target_sbi" value="<?= esc(val('target_sbi', $target, 0)) ?>" min="0">
+
+            <label for="target_twc">Target TWC</label>
+            <input type="number" step="1" name="target_twc" id="target_twc" value="<?= esc(val('target_twc', $target, 0)) ?>" min="0">
+
+            <p class="hint">NON CPUS = PDS + SBI + TWC (otomatis) = <strong id="calc-non-cpus">0</strong></p>
+        </fieldset>
+
+        <fieldset>
+            <legend>KPI Unit — CPUS</legend>
+            <label for="target_sbe">Target SBE</label>
+            <input type="number" step="1" name="target_sbe" id="target_sbe" value="<?= esc(val('target_sbe', $target, 0)) ?>" min="0">
 
             <label for="target_cpus">Target CPUS</label>
             <input type="number" step="1" name="target_cpus" id="target_cpus" value="<?= esc(val('target_cpus', $target, 0)) ?>" min="0">
 
-            <label for="target_non_cpus">Target NON CPUS</label>
-            <input type="number" step="1" name="target_non_cpus" id="target_non_cpus" value="<?= esc(val('target_non_cpus', $target, 0)) ?>" min="0">
+            <label for="pct_grp">% GRP (dari sisa CPUS − SBE)</label>
+            <input type="number" step="0.01" name="pct_grp" id="pct_grp" value="<?= esc(val('pct_grp', $target, 98)) ?>" min="0" max="100">
 
-            <label for="target_rtj">Target RTJ</label>
-            <input type="number" step="1" name="target_rtj" id="target_rtj" value="<?= esc(val('target_rtj', $target, 0)) ?>" min="0">
+            <label for="pct_lub">% LUB (dari sisa CPUS − SBE)</label>
+            <input type="number" step="0.01" name="pct_lub" id="pct_lub" value="<?= esc(val('pct_lub', $target, 2)) ?>" min="0" max="100">
+
+            <p class="hint">GRP = (CPUS − SBE) × %GRP = <strong id="calc-grp">0</strong>. LUB = (CPUS − SBE) × %LUB = <strong id="calc-lub">0</strong>.</p>
+        </fieldset>
+
+        <fieldset>
+            <legend>KPI Unit — Total</legend>
+            <p class="hint">Unit Entry = CPUS + NON CPUS (otomatis) = <strong id="calc-unit-entry">0</strong></p>
         </fieldset>
 
         <fieldset>
@@ -93,5 +114,33 @@ function val(string $field, $target, $default = ''): string
         <button type="submit">Simpan</button>
         <a class="cancel" href="<?= site_url('kpi-targets?tahun=' . $tahun) ?>">Batal</a>
     </form>
+<script>
+(function () {
+    function num(id) { return parseFloat(document.getElementById(id).value) || 0; }
+    function fmt(n) { return new Intl.NumberFormat('id-ID').format(Math.round(n)); }
+
+    function recalc() {
+        var pds = num('target_pds'), sbi = num('target_sbi'), twc = num('target_twc');
+        var sbe = num('target_sbe'), cpus = num('target_cpus');
+        var pctGrp = num('pct_grp'), pctLub = num('pct_lub');
+
+        var nonCpus = pds + sbi + twc;
+        var sisa = cpus - sbe;
+        var grp = sisa * pctGrp / 100;
+        var lub = sisa * pctLub / 100;
+        var unitEntry = cpus + nonCpus;
+
+        document.getElementById('calc-non-cpus').textContent = fmt(nonCpus);
+        document.getElementById('calc-grp').textContent = fmt(grp);
+        document.getElementById('calc-lub').textContent = fmt(lub);
+        document.getElementById('calc-unit-entry').textContent = fmt(unitEntry);
+    }
+
+    ['target_pds', 'target_sbi', 'target_twc', 'target_sbe', 'target_cpus', 'pct_grp', 'pct_lub'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', recalc);
+    });
+    recalc();
+})();
+</script>
 </body>
 </html>

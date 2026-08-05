@@ -47,17 +47,33 @@ function achievementRole(?float $pct): string
 
 $saCountForTarget = ($target['jumlah_sa'] ?? 0) > 0 ? (int) $target['jumlah_sa'] : null;
 
-// Company-level KPI cards: [key, label, group, isCurrency, targetField]
+// Company-level KPI cards: [key, label, group, isCurrency, targetField], in the confirmed order.
 $kpiItems = [
-    ['unit_entry', 'Unit Entry', 'ops', false, 'target_unit_entry'],
-    ['cpus',       'CPUS',       'ops', false, 'target_cpus'],
-    ['non_cpus',   'NON CPUS',   'ops', false, 'target_non_cpus'],
-    ['rtj',        'RTJ',        'ops', false, 'target_rtj'],
-    ['jasa',        'Jasa',         'rev', true, 'target_jasa'],
-    ['genuine',     'Part Genuine', 'rev', true, 'target_genuine'],
-    ['non_genuine', 'Part Non-Genuine', 'rev', true, 'target_non_genuine'],
-    ['sublet',      'Sublet',       'rev', true, 'target_sublet'],
+    ['unit_entry',  'Unit Entry',  'ops', false, 'target_unit_entry'],
+    ['non_cpus',    'NON CPUS',    'ops', false, 'target_non_cpus'],
+    ['cpus',        'CPUS',        'ops', false, 'target_cpus'],
+    ['sbe',         'SBE',         'ops', false, 'target_sbe'],
+    ['grp',         'GRP',         'ops', false, 'target_grp'],
+    ['jasa',        'Jasa',        'rev', true,  'target_jasa'],
+    ['genuine',     'Part Sales',  'rev', true,  'target_genuine'],
+    ['non_genuine', 'Aditif',      'rev', true,  'target_non_genuine'],
+    ['sublet',      'Sublet',      'rev', true,  'target_sublet'],
     ['revenue',     'Revenue (Total)', 'rev', true, 'target_revenue'],
+];
+
+// KPI Unit table columns, in the confirmed display order. targetField is null where no
+// individual target exists yet in kpi_targets (PDS/SBI/TWC/LUB have no individual target field) --
+// those show "--" via the existing no-target pattern.
+$unitColumns = [
+    ['pds',         'PDS',        null],
+    ['sbi',         'SBI',        null],
+    ['twc',         'TWC',        null],
+    ['non_cpus',    'NON CPUS',   'target_non_cpus'],
+    ['sbe',         'SBE',        'target_sbe'],
+    ['grp',         'GRP',        'target_grp'],
+    ['lub',         'LUB',        null],
+    ['cpus',        'CPUS',       'target_cpus'],
+    ['unit_entry',  'Unit Entry', 'target_unit_entry'],
 ];
 ?>
 <!DOCTYPE html>
@@ -128,6 +144,13 @@ $kpiItems = [
         .table-wrap { overflow-x: auto; border-radius: 8px; margin-bottom: 8px; }
         .pct-badge { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; color: #fff; }
         .meta { color: var(--text-muted); font-size: 0.78rem; margin-top: 28px; }
+
+        table.sortable thead th { cursor: pointer; user-select: none; }
+        table.sortable thead th:hover { color: var(--text-primary); }
+        table.sortable thead th .sort-arrow { display: inline-block; width: 0.9em; opacity: 0.4; }
+        table.sortable thead th.sort-asc .sort-arrow, table.sortable thead th.sort-desc .sort-arrow { opacity: 1; }
+        table.sortable thead th.sort-asc .sort-arrow::after { content: '▲'; }
+        table.sortable thead th.sort-desc .sort-arrow::after { content: '▼'; }
     </style>
 </head>
 <body>
@@ -151,8 +174,8 @@ $kpiItems = [
         </span>
     </div>
     <div class="wrap">
-        <h1>KPI SA Dashboard</h1>
-        <p class="subtitle">Unit Entry, CPUS/NON CPUS, RTJ, dan breakdown Revenue per Service Advisor — <?= $saCount ?> SA aktif periode ini.</p>
+        <h1>Dashboard</h1>
+        <p class="subtitle">KPI Unit dan KPI Finansial per Service Advisor — <?= $saCount ?> SA aktif periode ini.</p>
 
         <form class="period-form" method="get" action="<?= site_url('dashboard/kpi-sa') ?>">
             <label for="period">Periode:</label>
@@ -169,7 +192,7 @@ $kpiItems = [
             <p class="no-target">Target besaran dibagi rata ke <?= (int) $target['jumlah_sa'] ?> SA (dari tabel Target KPI bulan ini).</p>
         <?php endif; ?>
 
-        <h2>Ringkasan (semua SA)</h2>
+        <h2>KPI Cabang</h2>
         <p class="section-sub">Operasional (Unit Entry) dan Revenue, aktual vs target bulan ini.</p>
         <div class="tiles">
             <?php foreach ($kpiItems as [$key, $label, $group, $isCurrency, $targetField]):
@@ -190,69 +213,68 @@ $kpiItems = [
             <?php endforeach; ?>
         </div>
 
-        <h2>Unit Entry per SA</h2>
-        <p class="section-sub">CPUS = SBE+GRP+LUB. NON CPUS = PDS+TWC+SBI. RTJ berdiri sendiri.</p>
+        <h2>KPI Unit</h2>
+        <p class="section-sub">CPUS = SBE+GRP+LUB. NON CPUS = PDS+SBI+TWC. Klik judul kolom untuk urutkan.</p>
         <div class="table-wrap">
-        <table>
+        <table class="sortable" id="table-kpi-unit">
             <thead>
                 <tr>
-                    <th>SA</th>
-                    <th>Unit Entry</th>
-                    <?php if ($saCountForTarget): ?><th>Target</th><th>%</th><?php endif; ?>
-                    <th>CPUS</th>
-                    <th>NON CPUS</th>
-                    <th>RTJ</th>
+                    <th>SA<span class="sort-arrow"></span></th>
+                    <?php foreach ($unitColumns as [$key, $label, $targetField]): ?>
+                        <th><?= esc($label) ?><span class="sort-arrow"></span></th>
+                        <?php if ($targetField !== null && $saCountForTarget): ?>
+                            <th>%<?= esc($label) ?><span class="sort-arrow"></span></th>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($bySa as $saCode => $row):
-                    $perSaTarget = $saCountForTarget && ($target['target_unit_entry'] ?? null) !== null
-                        ? ((float) $target['target_unit_entry'] / $saCountForTarget) : null;
-                    $pct  = achievement($row['unit_entry'], $perSaTarget);
-                    $role = achievementRole($pct);
-                ?>
+                <?php foreach ($bySa as $saCode => $row): ?>
                     <tr>
                         <td><?= esc($saCode) ?></td>
-                        <td><?= angka($row['unit_entry']) ?></td>
-                        <?php if ($saCountForTarget): ?>
-                            <td><?= $perSaTarget !== null ? angka($perSaTarget) : '—' ?></td>
-                            <td><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
-                        <?php endif; ?>
-                        <td><?= angka($row['cpus']) ?></td>
-                        <td><?= angka($row['non_cpus']) ?></td>
-                        <td><?= angka($row['rtj']) ?></td>
+                        <?php foreach ($unitColumns as [$key, $label, $targetField]):
+                            $actual = $row[$key];
+                        ?>
+                            <td data-sort="<?= $actual ?>"><?= angka($actual) ?></td>
+                            <?php if ($targetField !== null && $saCountForTarget):
+                                $tgtBesaran  = $target[$targetField] ?? null;
+                                $perSaTarget = $tgtBesaran !== null ? ((float) $tgtBesaran / $saCountForTarget) : null;
+                                $pct         = achievement($actual, $perSaTarget);
+                                $role        = achievementRole($pct);
+                            ?>
+                                <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
             <tfoot>
                 <tr>
                     <td>Total</td>
-                    <td><?= angka($company['unit_entry']) ?></td>
-                    <?php if ($saCountForTarget): ?>
-                        <td><?= angka((float) ($target['target_unit_entry'] ?? 0)) ?></td>
-                        <td>—</td>
-                    <?php endif; ?>
-                    <td><?= angka($company['cpus']) ?></td>
-                    <td><?= angka($company['non_cpus']) ?></td>
-                    <td><?= angka($company['rtj']) ?></td>
+                    <?php foreach ($unitColumns as [$key, $label, $targetField]): ?>
+                        <td><?= angka($company[$key]) ?></td>
+                        <?php if ($targetField !== null && $saCountForTarget): ?>
+                            <td>—</td>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
                 </tr>
             </tfoot>
         </table>
         </div>
 
-        <h2>Revenue per SA</h2>
-        <p class="section-sub">Breakdown Jasa, Part Genuine, Part Non-Genuine (termasuk Aditif), dan Sublet.</p>
+        <h2>KPI Finansial</h2>
+        <p class="section-sub">Breakdown Jasa, Part Genuine, Part Non-Genuine (termasuk Aditif), dan Sublet. Klik judul kolom untuk urutkan.</p>
         <div class="table-wrap">
-        <table>
+        <table class="sortable" id="table-kpi-finansial">
             <thead>
                 <tr>
-                    <th>SA</th>
-                    <th>Jasa</th>
-                    <th>Genuine</th>
-                    <th>Non-Genuine</th>
-                    <th>Sublet</th>
-                    <th>Revenue</th>
-                    <?php if ($saCountForTarget): ?><th>Target</th><th>%</th><?php endif; ?>
+                    <th>SA<span class="sort-arrow"></span></th>
+                    <th>Jasa<span class="sort-arrow"></span></th>
+                    <th>Genuine<span class="sort-arrow"></span></th>
+                    <th>Non-Genuine<span class="sort-arrow"></span></th>
+                    <th>Sublet<span class="sort-arrow"></span></th>
+                    <th>Revenue<span class="sort-arrow"></span></th>
+                    <?php if ($saCountForTarget): ?><th>Target<span class="sort-arrow"></span></th><th>%<span class="sort-arrow"></span></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -264,14 +286,14 @@ $kpiItems = [
                 ?>
                     <tr>
                         <td><?= esc($saCode) ?></td>
-                        <td><?= rupiah($row['jasa']) ?></td>
-                        <td><?= rupiah($row['genuine']) ?></td>
-                        <td><?= rupiah($row['non_genuine']) ?></td>
-                        <td><?= rupiah($row['sublet']) ?></td>
-                        <td><?= rupiah($row['revenue']) ?></td>
+                        <td data-sort="<?= $row['jasa'] ?>"><?= rupiah($row['jasa']) ?></td>
+                        <td data-sort="<?= $row['genuine'] ?>"><?= rupiah($row['genuine']) ?></td>
+                        <td data-sort="<?= $row['non_genuine'] ?>"><?= rupiah($row['non_genuine']) ?></td>
+                        <td data-sort="<?= $row['sublet'] ?>"><?= rupiah($row['sublet']) ?></td>
+                        <td data-sort="<?= $row['revenue'] ?>"><?= rupiah($row['revenue']) ?></td>
                         <?php if ($saCountForTarget): ?>
-                            <td><?= $perSaTarget !== null ? rupiah($perSaTarget) : '—' ?></td>
-                            <td><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                            <td data-sort="<?= $perSaTarget ?? 0 ?>"><?= $perSaTarget !== null ? rupiah($perSaTarget) : '—' ?></td>
+                            <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
                         <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
@@ -296,5 +318,46 @@ $kpiItems = [
         <p class="meta">Periode: <?= esc($period) ?></p>
     </div>
 </div>
+<script>
+(function () {
+    function cellValue(cell) {
+        if (cell.dataset.sort !== undefined) {
+            return { num: parseFloat(cell.dataset.sort), text: null };
+        }
+        return { num: null, text: cell.textContent.trim().toLowerCase() };
+    }
+
+    function sortTable(table, colIdx, th) {
+        var tbody = table.querySelector('tbody');
+        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+        var dir = th.classList.contains('sort-asc') ? 'desc' : 'asc';
+
+        table.querySelectorAll('thead th').forEach(function (h) {
+            h.classList.remove('sort-asc', 'sort-desc');
+        });
+        th.classList.add(dir === 'asc' ? 'sort-asc' : 'sort-desc');
+
+        rows.sort(function (a, b) {
+            var va = cellValue(a.children[colIdx]);
+            var vb = cellValue(b.children[colIdx]);
+            var cmp;
+            if (va.num !== null && vb.num !== null) {
+                cmp = va.num - vb.num;
+            } else {
+                cmp = String(va.text).localeCompare(String(vb.text));
+            }
+            return dir === 'asc' ? cmp : -cmp;
+        });
+
+        rows.forEach(function (r) { tbody.appendChild(r); });
+    }
+
+    document.querySelectorAll('table.sortable').forEach(function (table) {
+        table.querySelectorAll('thead th').forEach(function (th, idx) {
+            th.addEventListener('click', function () { sortTable(table, idx, th); });
+        });
+    });
+})();
+</script>
 </body>
 </html>
