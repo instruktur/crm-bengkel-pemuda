@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Services\Report\WipAgingReportService;
 use App\Services\Report\KpiSaReportService;
 use App\Services\Report\KpiMechReportService;
+use App\Services\Report\KpiJourneyReportService;
 use App\Services\Report\NbaNboListingService;
 use App\Services\Report\SubletReportService;
 use App\Services\Report\PartsReportService;
@@ -32,6 +33,14 @@ class DashboardController extends BaseController
         $data   = (new KpiMechReportService())->generate($period ?: null);
 
         return view('dashboard/kpi_mech', $data);
+    }
+
+    public function kpiJourney()
+    {
+        $tahun = $this->request->getGet('tahun');
+        $data  = (new KpiJourneyReportService())->generate($tahun !== null && $tahun !== '' ? (int) $tahun : null);
+
+        return view('dashboard/kpi_journey', $data);
     }
 
     public function nbaNbo()

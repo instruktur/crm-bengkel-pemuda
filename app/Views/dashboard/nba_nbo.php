@@ -111,6 +111,7 @@ $tierRole = [
             <a href="<?= site_url('dashboard/wip-aging') ?>">WIP Aging</a>
             <a href="<?= site_url('dashboard/kpi-sa') ?>">KPI SA</a>
             <a href="<?= site_url('dashboard/kpi-mech') ?>">KPI Mekanik</a>
+            <a href="<?= site_url('dashboard/kpi-journey') ?>">Journey KPI</a>
             <a href="<?= site_url('dashboard/nba-nbo') ?>">NBA/NBO</a>
             <a href="<?= site_url('dashboard/sublet') ?>">Sublet</a>
             <a href="<?= site_url('dashboard/parts') ?>">Parts</a>

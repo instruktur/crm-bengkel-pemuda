@@ -13,6 +13,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('dashboard/wip-aging', 'DashboardController::wipAging');
     $routes->get('dashboard/kpi-sa', 'DashboardController::kpiSa');
     $routes->get('dashboard/kpi-mech', 'DashboardController::kpiMech');
+    $routes->get('dashboard/kpi-journey', 'DashboardController::kpiJourney');
     $routes->get('dashboard/nba-nbo', 'DashboardController::nbaNbo');
     $routes->get('dashboard/nba-nbo/export', 'DashboardController::nbaNboExport');
     $routes->get('dashboard/sublet', 'DashboardController::sublet');
