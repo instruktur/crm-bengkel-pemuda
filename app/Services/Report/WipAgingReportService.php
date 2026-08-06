@@ -28,12 +28,14 @@ class WipAgingReportService
     {
         $rows = $this->fetchRows();
 
-        $macro = $this->emptyBucketMap();
-        $bySa  = [];
+        $macro      = $this->emptyBucketMap();
+        $bySa       = [];
+        $ageSumBySa = [];
 
         foreach ($rows as $row) {
-            $bucket = $this->bucketFor((int) $row['age_days']);
-            $omset  = (float) $row['total_omset'];
+            $bucket  = $this->bucketFor((int) $row['age_days']);
+            $omset   = (float) $row['total_omset'];
+            $ageDays = (int) $row['age_days'];
 
             $macro[$bucket]['count']++;
             $macro[$bucket]['omset'] += $omset;
@@ -41,18 +43,27 @@ class WipAgingReportService
             $saCode = $row['sa_code'] !== '' ? $row['sa_code'] : '(Tanpa SA)';
             if (!isset($bySa[$saCode])) {
                 $bySa[$saCode] = $this->emptyBucketMap();
+                $ageSumBySa[$saCode] = 0;
             }
             $bySa[$saCode][$bucket]['count']++;
             $bySa[$saCode][$bucket]['omset'] += $omset;
+            $ageSumBySa[$saCode] += $ageDays;
         }
 
         ksort($bySa);
+
+        $avgAgeBySa = [];
+        foreach ($bySa as $saCode => $bucketsForSa) {
+            $count = $this->sumBucketMap($bucketsForSa)['count'];
+            $avgAgeBySa[$saCode] = $count > 0 ? (int) round($ageSumBySa[$saCode] / $count) : 0;
+        }
 
         return [
             'buckets'      => self::BUCKETS,
             'macro'        => $macro,
             'macroTotal'   => $this->sumBucketMap($macro),
             'bySa'         => $bySa,
+            'avgAgeBySa'   => $avgAgeBySa,
             'totalOrders'  => count($rows),
             'generatedAt'  => date('Y-m-d H:i:s'),
         ];

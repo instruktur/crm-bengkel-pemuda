@@ -5,6 +5,7 @@ namespace App\Commands;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use App\Services\Rfm\RfmCalculationService;
+use App\Services\Rfm\SbeNextVisitService;
 
 /**
  * Usage: php spark rfm:calculate [period] [asOfDate]
@@ -36,6 +37,16 @@ class RfmCalculateCommand extends BaseCommand
             foreach ($data['statuses'] as $status => $count) {
                 CLI::write("    {$status}: {$count}");
             }
+        }
+
+        CLI::write('Running SBE next-visit prediction ...');
+        $nextVisitStart   = microtime(true);
+        $nextVisitSummary = (new SbeNextVisitService())->run($asOfDate);
+        $nextVisitElapsed = round(microtime(true) - $nextVisitStart, 2);
+
+        CLI::write("Done in {$nextVisitElapsed}s: {$nextVisitSummary['vehicles']} kendaraan", 'green');
+        foreach ($nextVisitSummary['statuses'] as $status => $count) {
+            CLI::write("  {$status}: {$count}");
         }
     }
 }

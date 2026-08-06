@@ -3,6 +3,7 @@
  * @var array<string,array{count:int,omset:float}> $macro
  * @var array{count:int,omset:float} $macroTotal
  * @var array<string,array<string,array{count:int,omset:float}>> $bySa
+ * @var array<string,int> $avgAgeBySa
  * @var string[] $buckets
  * @var int $totalOrders
  * @var string $generatedAt
@@ -10,6 +11,11 @@
 function rupiah(float $v): string
 {
     return 'Rp ' . number_format($v, 0, ',', '.');
+}
+
+function angkaOrDash(float $v): string
+{
+    return $v <= 0 ? '—' : number_format($v, 0, ',', '.');
 }
 
 $bucketMeta = [
@@ -173,6 +179,56 @@ $bucketMeta = [
     <div class="wrap">
         <h1>WIP Aging Dashboard</h1>
         <p class="subtitle">Monitoring usia order terbuka (WIP) berdasarkan potensi revenue (pdp) — <?= $totalOrders ?> order aktif.</p>
+
+        <h2>Rekap WIP dan PDP</h2>
+        <p class="section-sub">Jumlah order, rata-rata umur WO, dan nilai PDP per SA — s/d <?= esc(date('d-m-Y')) ?>.</p>
+        <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align:left">No</th>
+                    <th style="text-align:left">SA</th>
+                    <th>Jumlah</th>
+                    <th>Avg Umur WO</th>
+                    <th>&lt; 30 hari</th>
+                    <th>&lt; 60 hari</th>
+                    <th>&lt; 90 hari</th>
+                    <th>&gt; 90 hari</th>
+                    <th>Nilai PDP</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php $no = 1; foreach ($bySa as $saCode => $bucketsForSa):
+                    $jumlah = 0; $rowOmset = 0.0;
+                    foreach ($buckets as $bucket) { $jumlah += $bucketsForSa[$bucket]['count']; $rowOmset += $bucketsForSa[$bucket]['omset']; }
+                ?>
+                    <tr>
+                        <td style="text-align:left"><?= $no++ ?></td>
+                        <td style="text-align:left"><?= esc($saCode) ?></td>
+                        <td><?= $jumlah ?></td>
+                        <td><?= $avgAgeBySa[$saCode] ?></td>
+                        <td><?= $bucketsForSa['1-30']['count'] ?></td>
+                        <td><?= $bucketsForSa['31-60']['count'] ?></td>
+                        <td><?= $bucketsForSa['61-90']['count'] ?></td>
+                        <td><?= $bucketsForSa['>90']['count'] ?></td>
+                        <td><?= angkaOrDash($rowOmset) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td style="text-align:left" colspan="2">Total</td>
+                    <td><?= $macroTotal['count'] ?></td>
+                    <td>—</td>
+                    <td><?= $macro['1-30']['count'] ?></td>
+                    <td><?= $macro['31-60']['count'] ?></td>
+                    <td><?= $macro['61-90']['count'] ?></td>
+                    <td><?= $macro['>90']['count'] ?></td>
+                    <td><?= angkaOrDash($macroTotal['omset']) ?></td>
+                </tr>
+            </tfoot>
+        </table>
+        </div>
 
         <h2>Ringkasan (semua cabang)</h2>
         <p class="section-sub">Jumlah order dan potensi revenue per rentang usia.</p>
