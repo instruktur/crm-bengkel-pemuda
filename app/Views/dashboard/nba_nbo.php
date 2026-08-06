@@ -35,6 +35,7 @@ $tierRole = [
     <style>
         .viz-root {
             color-scheme: light;
+            display: flex; min-height: 100vh;
             --page:           #f9f9f7;
             --surface:        #fcfcfb;
             --text-primary:   #0b0b0b;
@@ -65,14 +66,10 @@ $tierRole = [
 
         * { box-sizing: border-box; }
         body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--text-primary); }
-        .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
+        .wrap { flex: 1; min-width: 0; max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
         h1 { font-size: 1.5rem; margin: 0 0 4px; }
         h2 { font-size: 1.1rem; margin: 24px 0 4px; }
         .subtitle, .section-sub { color: var(--text-secondary); font-size: 0.88rem; margin: 0 0 16px; }
-
-        .topnav { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid var(--border); font-size: 0.85rem; color: var(--text-secondary); }
-        .topnav a { color: var(--text-secondary); margin-left: 14px; }
-        .topnav .brand { color: var(--text-primary); font-weight: 700; }
 
         .filter-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
         .filter-form .field { display: flex; flex-direction: column; gap: 3px; }
@@ -104,25 +101,7 @@ $tierRole = [
 </head>
 <body>
 <div class="viz-root">
-    <div class="topnav">
-        <span class="brand">CRM Bengkel</span>
-        <span>
-            <?= esc(session()->get('name')) ?> (<?= esc(session()->get('role')) ?>)
-            <a href="<?= site_url('dashboard/wip-aging') ?>">WIP Aging</a>
-            <a href="<?= site_url('dashboard/kpi-sa') ?>">KPI SA</a>
-            <a href="<?= site_url('dashboard/kpi-mech') ?>">KPI Mekanik</a>
-            <a href="<?= site_url('dashboard/kpi-journey') ?>">Journey KPI</a>
-            <a href="<?= site_url('dashboard/nba-nbo') ?>">NBA/NBO</a>
-            <a href="<?= site_url('dashboard/sublet') ?>">Sublet</a>
-            <a href="<?= site_url('dashboard/parts') ?>">Parts</a>
-            <?php if (session()->get('role') === 'admin'): ?>
-                <a href="<?= site_url('import') ?>">Import Data</a>
-                <a href="<?= site_url('users') ?>">Kelola User</a>
-                <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <?php endif; ?>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
+    <?= view('partials/sidebar', ['active' => 'nba-nbo']) ?>
     <div class="wrap">
         <h1>NBA/NBO — Daftar Target Marketing</h1>
         <p class="subtitle">Daftar kendaraan/pelanggan beserta aksi (NBA) dan tawaran (NBO) yang direkomendasikan, hasil kalkulasi RFM bulanan. Tidak ada nomor telepon di data sumber — gunakan No Polisi/Nama untuk cari kontak di sistem lain.</p>

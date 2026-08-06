@@ -9,9 +9,8 @@ $isEdit = $user !== null;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $isEdit ? 'Edit User' : 'Tambah User' ?> - CRM Bengkel</title>
     <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 460px; margin: 0 auto; padding: 0 16px 40px; }
-        .topnav { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 16px 0 20px; }
-        .topnav a { margin-left: 12px; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; display: flex; min-height: 100vh; }
+        .wrap { flex: 1; min-width: 0; max-width: 460px; margin: 0 auto; padding: 16px 16px 40px; }
         h1 { font-size: 1.3rem; }
         .msg { padding: 10px; margin-bottom: 16px; border-radius: 4px; font-size: 0.88rem; }
         .msg-error { background: #f8d7da; color: #721c24; }
@@ -23,15 +22,8 @@ $isEdit = $user !== null;
     </style>
 </head>
 <body>
-    <div class="topnav">
-        <strong>CRM Bengkel</strong>
-        <span>
-            <a href="<?= site_url('dashboard/wip-aging') ?>">Dashboard</a>
-            <a href="<?= site_url('users') ?>">Kelola User</a>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
-
+    <?= view('partials/sidebar', ['active' => 'users']) ?>
+    <div class="wrap">
     <h1><?= $isEdit ? 'Edit User' : 'Tambah User' ?></h1>
 
     <?php if (session()->getFlashdata('error')): ?>
@@ -68,5 +60,6 @@ $isEdit = $user !== null;
         <button type="submit"><?= $isEdit ? 'Simpan Perubahan' : 'Buat User' ?></button>
         <a class="cancel" href="<?= site_url('users') ?>">Batal</a>
     </form>
+    </div>
 </body>
 </html>

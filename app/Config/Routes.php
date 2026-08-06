@@ -12,8 +12,10 @@ $routes->get('logout', 'AuthController::logout');
 $routes->group('', ['filter' => 'auth'], static function (RouteCollection $routes) {
     $routes->get('dashboard/wip-aging', 'DashboardController::wipAging');
     $routes->get('dashboard/kpi-sa', 'DashboardController::kpiSa');
-    $routes->get('dashboard/kpi-mech', 'DashboardController::kpiMech');
+    $routes->get('dashboard/kpi-teknisi', 'DashboardController::kpiTeknisi');
     $routes->get('dashboard/kpi-journey', 'DashboardController::kpiJourney');
+    $routes->get('dashboard/kpi-cabang', 'DashboardController::kpiCabang');
+    $routes->get('dashboard/kpi-sublet-aditif', 'DashboardController::kpiSubletAditif');
     $routes->get('dashboard/nba-nbo', 'DashboardController::nbaNbo');
     $routes->get('dashboard/nba-nbo/export', 'DashboardController::nbaNboExport');
     $routes->get('dashboard/sublet', 'DashboardController::sublet');
