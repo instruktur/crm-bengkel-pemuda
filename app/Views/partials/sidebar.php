@@ -25,6 +25,7 @@ $navGroups = [
         ['kpi-sublet-aditif',   'KPI Sublet & Aditif',  site_url('dashboard/kpi-sublet-aditif')],
     ],
     'NBA & NBO' => [
+        ['sbe-next-visit', 'Next SBE', site_url('dashboard/sbe-next-visit')],
         ['nba-nbo', 'Isian NBA & NBO', site_url('dashboard/nba-nbo')],
     ],
 ];
@@ -34,6 +35,7 @@ $adminGroup = [
         ['import',      'Upload Data', site_url('import')],
         ['users',       'Kelola User', site_url('users')],
         ['kpi-targets', 'Target KPI',  site_url('kpi-targets')],
+        ['sublet-job-targets', 'Target Pekerjaan Sublet', site_url('sublet-job-targets')],
     ],
 ];
 ?>

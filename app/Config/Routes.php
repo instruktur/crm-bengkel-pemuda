@@ -16,6 +16,8 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('dashboard/kpi-journey', 'DashboardController::kpiJourney');
     $routes->get('dashboard/kpi-cabang', 'DashboardController::kpiCabang');
     $routes->get('dashboard/kpi-sublet-aditif', 'DashboardController::kpiSubletAditif');
+    $routes->get('dashboard/sbe-next-visit', 'DashboardController::sbeNextVisit');
+    $routes->get('dashboard/sbe-next-visit/export', 'DashboardController::sbeNextVisitExport');
     $routes->get('dashboard/nba-nbo', 'DashboardController::nbaNbo');
     $routes->get('dashboard/nba-nbo/export', 'DashboardController::nbaNboExport');
     $routes->get('dashboard/sublet', 'DashboardController::sublet');
@@ -35,5 +37,9 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
         $routes->get('kpi-targets', 'KpiTargetController::index');
         $routes->get('kpi-targets/(:num)/(:num)/edit', 'KpiTargetController::editForm/$1/$2');
         $routes->post('kpi-targets/(:num)/(:num)', 'KpiTargetController::save/$1/$2');
+
+        $routes->get('sublet-job-targets', 'SubletJobTargetController::index');
+        $routes->get('sublet-job-targets/(:num)/edit', 'SubletJobTargetController::editForm/$1');
+        $routes->post('sublet-job-targets/(:num)', 'SubletJobTargetController::save/$1');
     });
 });
