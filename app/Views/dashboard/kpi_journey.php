@@ -148,6 +148,7 @@ $journeyItems = [
     <style>
         .viz-root {
             color-scheme: light;
+            display: flex; min-height: 100vh;
             --page:           #f9f9f7;
             --surface:        #fcfcfb;
             --text-primary:   #0b0b0b;
@@ -178,14 +179,11 @@ $journeyItems = [
 
         * { box-sizing: border-box; }
         body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--page); color: var(--text-primary); }
-        .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
+        .wrap { flex: 1; min-width: 0; max-width: 1180px; margin: 0 auto; padding: 32px 20px 64px; }
         h1 { font-size: 1.5rem; margin: 0 0 4px; }
         h2 { font-size: 1.05rem; margin: 0; }
         .subtitle { color: var(--text-secondary); font-size: 0.88rem; margin: 0 0 16px; }
 
-        .topnav { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; border-bottom: 1px solid var(--border); font-size: 0.85rem; color: var(--text-secondary); }
-        .topnav a { color: var(--text-secondary); margin-left: 14px; }
-        .topnav .brand { color: var(--text-primary); font-weight: 700; }
 
         .period-form { margin-bottom: 22px; }
         .period-form select { padding: 6px 10px; font-size: 0.88rem; }
@@ -211,25 +209,7 @@ $journeyItems = [
 </head>
 <body>
 <div class="viz-root">
-    <div class="topnav">
-        <span class="brand">CRM Bengkel</span>
-        <span>
-            <?= esc(session()->get('name')) ?> (<?= esc(session()->get('role')) ?>)
-            <a href="<?= site_url('dashboard/wip-aging') ?>">WIP Aging</a>
-            <a href="<?= site_url('dashboard/kpi-sa') ?>">KPI SA</a>
-            <a href="<?= site_url('dashboard/kpi-mech') ?>">KPI Mekanik</a>
-            <a href="<?= site_url('dashboard/kpi-journey') ?>">Journey KPI</a>
-            <a href="<?= site_url('dashboard/nba-nbo') ?>">NBA/NBO</a>
-            <a href="<?= site_url('dashboard/sublet') ?>">Sublet</a>
-            <a href="<?= site_url('dashboard/parts') ?>">Parts</a>
-            <?php if (session()->get('role') === 'admin'): ?>
-                <a href="<?= site_url('import') ?>">Import Data</a>
-                <a href="<?= site_url('users') ?>">Kelola User</a>
-                <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <?php endif; ?>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
+    <?= view('partials/sidebar', ['active' => 'kpi-journey']) ?>
     <div class="wrap">
         <h1>Journey KPI Tahunan</h1>
         <p class="subtitle">Pencapaian tiap KPI per bulan sepanjang <?= esc($tahun) ?> — aktual vs target.</p>

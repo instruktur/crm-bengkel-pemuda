@@ -17,9 +17,8 @@ function val(string $field, $target, $default = ''): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Target KPI <?= esc($bulanNama) ?> <?= esc($tahun) ?> - CRM Bengkel</title>
     <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 520px; margin: 0 auto; padding: 0 16px 40px; }
-        .topnav { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 16px 0 20px; }
-        .topnav a { margin-left: 12px; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; display: flex; min-height: 100vh; }
+        .wrap { flex: 1; min-width: 0; max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; }
         h1 { font-size: 1.3rem; margin-bottom: 4px; }
         .subtitle { color: #666; font-size: 0.85rem; margin-top: 0; }
         fieldset { border: 1px solid #ddd; border-radius: 6px; margin-top: 18px; padding: 4px 14px 14px; }
@@ -32,15 +31,8 @@ function val(string $field, $target, $default = ''): string
     </style>
 </head>
 <body>
-    <div class="topnav">
-        <strong>CRM Bengkel</strong>
-        <span>
-            <a href="<?= site_url('dashboard/wip-aging') ?>">Dashboard</a>
-            <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
-
+    <?= view('partials/sidebar', ['active' => 'kpi-targets']) ?>
+    <div class="wrap">
     <h1>Target KPI — <?= esc($bulanNama) ?> <?= esc($tahun) ?></h1>
     <p class="subtitle">Isi target besaran (total bengkel). Target per SA/mekanik dihitung otomatis di dashboard (besaran ÷ jumlah SA).</p>
 
@@ -142,5 +134,6 @@ function val(string $field, $target, $default = ''): string
     recalc();
 })();
 </script>
+    </div>
 </body>
 </html>

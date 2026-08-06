@@ -5,9 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kelola User - CRM Bengkel</title>
     <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 780px; margin: 0 auto; padding: 0 16px 40px; }
-        .topnav { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 16px 0 20px; }
-        .topnav a { margin-left: 12px; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; display: flex; min-height: 100vh; }
+        .wrap { flex: 1; min-width: 0; max-width: 780px; margin: 0 auto; padding: 16px 16px 40px; }
         h1 { font-size: 1.4rem; }
         .msg { padding: 10px; margin-bottom: 16px; border-radius: 4px; font-size: 0.88rem; }
         .msg-success { background: #d4edda; color: #155724; }
@@ -25,18 +24,8 @@
     </style>
 </head>
 <body>
-    <div class="topnav">
-        <strong>CRM Bengkel</strong>
-        <span>
-            <?= esc(session()->get('name')) ?> (<?= esc(session()->get('role')) ?>)
-            <a href="<?= site_url('dashboard/wip-aging') ?>">Dashboard</a>
-            <a href="<?= site_url('import') ?>">Import Data</a>
-            <a href="<?= site_url('users') ?>">Kelola User</a>
-            <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
-
+    <?= view('partials/sidebar', ['active' => 'users']) ?>
+    <div class="wrap">
     <h1>Kelola User</h1>
 
     <?php if (session()->getFlashdata('success')): ?>
@@ -74,5 +63,6 @@
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 </body>
 </html>

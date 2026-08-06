@@ -130,7 +130,11 @@ class PartsReportService
         return ['items' => $rows, 'totalQty' => $totalQty, 'totalNominal' => $totalNominal];
     }
 
-    private function applyCategoryFilter(BaseBuilder $builder, string $categoryName): void
+    /**
+     * Public so other reports needing the same Battery/Ban detection (e.g. per-SA breakdowns)
+     * can reuse it instead of re-hardcoding the item_category_rules matching logic.
+     */
+    public function applyCategoryFilter(BaseBuilder $builder, string $categoryName): void
     {
         $rules = (new ItemCategoryRuleModel())->where('category_name', $categoryName)->findAll();
 

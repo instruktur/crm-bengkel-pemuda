@@ -19,9 +19,8 @@ function angka(?float $v): string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Target KPI - CRM Bengkel</title>
     <style>
-        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 900px; margin: 0 auto; padding: 0 16px 40px; }
-        .topnav { display: flex; justify-content: space-between; font-size: 0.85rem; margin: 16px 0 20px; flex-wrap: wrap; }
-        .topnav a { margin-left: 12px; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; display: flex; min-height: 100vh; }
+        .wrap { flex: 1; min-width: 0; max-width: 900px; margin: 0 auto; padding: 16px 16px 40px; }
         h1 { font-size: 1.4rem; }
         .subtitle { color: #666; font-size: 0.88rem; margin-top: -8px; }
         .msg { padding: 10px; margin-bottom: 16px; border-radius: 4px; font-size: 0.88rem; }
@@ -36,20 +35,10 @@ function angka(?float $v): string
     </style>
 </head>
 <body>
-    <div class="topnav">
-        <strong>CRM Bengkel</strong>
-        <span>
-            <?= esc(session()->get('name')) ?> (<?= esc(session()->get('role')) ?>)
-            <a href="<?= site_url('dashboard/wip-aging') ?>">Dashboard</a>
-            <a href="<?= site_url('import') ?>">Import Data</a>
-            <a href="<?= site_url('users') ?>">Kelola User</a>
-            <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
-
+    <?= view('partials/sidebar', ['active' => 'kpi-targets']) ?>
+    <div class="wrap">
     <h1>Target KPI</h1>
-    <p class="subtitle">Target bulanan untuk KPI SA dan KPI Mekanik — Jumlah SA, Hari Kerja, dan target besaran per item. Per-SA/per-mekanik dihitung otomatis (besaran ÷ jumlah SA) di dashboard.</p>
+    <p class="subtitle">Target bulanan untuk KPI SA dan KPI Teknisi — Jumlah SA, Hari Kerja, dan target besaran per item. Per-SA/per-teknisi dihitung otomatis (besaran ÷ jumlah SA) di dashboard.</p>
 
     <?php if (session()->getFlashdata('success')): ?>
         <div class="msg msg-success"><?= esc(session()->getFlashdata('success')) ?></div>
@@ -88,5 +77,6 @@ function angka(?float $v): string
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 </body>
 </html>

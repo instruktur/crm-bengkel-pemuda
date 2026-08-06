@@ -28,6 +28,7 @@ $bucketMeta = [
     <style>
         .viz-root {
             color-scheme: light;
+            display: flex; min-height: 100vh;
             --page:           #f9f9f7;
             --surface:        #fcfcfb;
             --text-primary:   #0b0b0b;
@@ -70,7 +71,7 @@ $bucketMeta = [
             background: var(--page);
             color: var(--text-primary);
         }
-        .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+        .wrap { flex: 1; min-width: 0; max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
         h1 { font-size: 1.5rem; margin: 0 0 4px; }
         .subtitle { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 28px; }
 
@@ -164,37 +165,11 @@ $bucketMeta = [
         .table-wrap { overflow-x: auto; border-radius: 8px; }
 
         .meta { color: var(--text-muted); font-size: 0.78rem; margin-top: 28px; }
-
-        .topnav {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 10px 20px; border-bottom: 1px solid var(--border);
-            font-size: 0.85rem; color: var(--text-secondary);
-        }
-        .topnav a { color: var(--text-secondary); margin-left: 14px; }
-        .topnav .brand { color: var(--text-primary); font-weight: 700; }
     </style>
 </head>
 <body>
 <div class="viz-root">
-    <div class="topnav">
-        <span class="brand">CRM Bengkel</span>
-        <span>
-            <?= esc(session()->get('name')) ?> (<?= esc(session()->get('role')) ?>)
-            <a href="<?= site_url('dashboard/wip-aging') ?>">WIP Aging</a>
-            <a href="<?= site_url('dashboard/kpi-sa') ?>">KPI SA</a>
-            <a href="<?= site_url('dashboard/kpi-mech') ?>">KPI Mekanik</a>
-            <a href="<?= site_url('dashboard/kpi-journey') ?>">Journey KPI</a>
-            <a href="<?= site_url('dashboard/nba-nbo') ?>">NBA/NBO</a>
-            <a href="<?= site_url('dashboard/sublet') ?>">Sublet</a>
-            <a href="<?= site_url('dashboard/parts') ?>">Parts</a>
-            <?php if (session()->get('role') === 'admin'): ?>
-                <a href="<?= site_url('import') ?>">Import Data</a>
-                <a href="<?= site_url('users') ?>">Kelola User</a>
-                <a href="<?= site_url('kpi-targets') ?>">Target KPI</a>
-            <?php endif; ?>
-            <a href="<?= site_url('logout') ?>">Logout</a>
-        </span>
-    </div>
+    <?= view('partials/sidebar', ['active' => 'wip-aging']) ?>
     <div class="wrap">
         <h1>WIP Aging Dashboard</h1>
         <p class="subtitle">Monitoring usia order terbuka (WIP) berdasarkan potensi revenue (pdp) — <?= $totalOrders ?> order aktif.</p>

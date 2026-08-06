@@ -6,6 +6,7 @@ use App\Services\Report\WipAgingReportService;
 use App\Services\Report\KpiSaReportService;
 use App\Services\Report\KpiMechReportService;
 use App\Services\Report\KpiJourneyReportService;
+use App\Services\Report\KpiSaPartsBreakdownService;
 use App\Services\Report\NbaNboListingService;
 use App\Services\Report\SubletReportService;
 use App\Services\Report\PartsReportService;
@@ -19,20 +20,51 @@ class DashboardController extends BaseController
         return view('dashboard/wip_aging', $data);
     }
 
+    private const KPI_SA_TABS = ['unit-finansial', 'sublet', 'aditif', 'ban', 'baterai'];
+
     public function kpiSa()
     {
         $period = $this->request->getGet('period');
-        $data   = (new KpiSaReportService())->generate($period ?: null);
+        $tab    = $this->request->getGet('tab');
+        $tab    = in_array($tab, self::KPI_SA_TABS, true) ? $tab : 'unit-finansial';
+
+        $data         = (new KpiSaReportService())->generate($period ?: null);
+        $data['tab']  = $tab;
+
+        if (in_array($tab, ['ban', 'baterai'], true)) {
+            $category                = $tab === 'ban' ? 'Ban' : 'Battery';
+            $data['partsBreakdown']  = (new KpiSaPartsBreakdownService())->generate($category, $period ?: null);
+        }
 
         return view('dashboard/kpi_sa', $data);
     }
 
-    public function kpiMech()
+    public function kpiCabang()
     {
         $period = $this->request->getGet('period');
-        $data   = (new KpiMechReportService())->generate($period ?: null);
+        $data   = (new KpiSaReportService())->generate($period ?: null);
 
-        return view('dashboard/kpi_mech', $data);
+        return view('dashboard/kpi_cabang', $data);
+    }
+
+    public function kpiTeknisi()
+    {
+        $period = $this->request->getGet('period');
+        $tab    = $this->request->getGet('tab');
+        $tab    = in_array($tab, ['unit-revenue', 'op'], true) ? $tab : 'unit-revenue';
+
+        $data        = (new KpiMechReportService())->generate($period ?: null);
+        $data['tab'] = $tab;
+
+        return view('dashboard/kpi_teknisi', $data);
+    }
+
+    public function kpiSubletAditif()
+    {
+        $tab = $this->request->getGet('tab');
+        $tab = in_array($tab, ['sublet', 'aditif'], true) ? $tab : 'sublet';
+
+        return view('dashboard/kpi_sublet_aditif', ['tab' => $tab]);
     }
 
     public function kpiJourney()
