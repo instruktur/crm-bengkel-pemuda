@@ -28,6 +28,9 @@ $navGroups = [
         ['sbe-next-visit', 'Next SBE', site_url('dashboard/sbe-next-visit')],
         ['nba-nbo', 'Isian NBA & NBO', site_url('dashboard/nba-nbo')],
     ],
+    'CRT-VIN' => [
+        ['crt-vin', 'CRT-VIN', site_url('dashboard/crt-vin')],
+    ],
 ];
 
 $adminGroup = [

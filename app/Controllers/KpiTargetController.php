@@ -61,6 +61,7 @@ class KpiTargetController extends BaseController
             'target_pds', 'target_sbi', 'target_twc',
             'target_sbe', 'target_cpus', 'pct_grp', 'pct_lub',
             'target_jasa', 'target_genuine', 'target_non_genuine', 'target_sublet', 'target_revenue',
+            'target_tmo',
         ];
 
         $data = ['tahun' => $tahun, 'bulan' => $bulan];

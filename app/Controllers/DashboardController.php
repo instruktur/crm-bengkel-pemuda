@@ -21,7 +21,7 @@ class DashboardController extends BaseController
         return view('dashboard/wip_aging', $data);
     }
 
-    private const KPI_SA_TABS = ['unit-finansial', 'sublet', 'aditif', 'ban', 'baterai'];
+    private const KPI_SA_TABS = ['unit-finansial', 'sublet', 'aditif', 'ban', 'baterai', 'tmo'];
 
     public function kpiSa()
     {
@@ -35,6 +35,14 @@ class DashboardController extends BaseController
         if (in_array($tab, ['ban', 'baterai'], true)) {
             $category                = $tab === 'ban' ? 'Ban' : 'Battery';
             $data['partsBreakdown']  = (new KpiSaPartsBreakdownService())->generate($category, $period ?: null);
+        }
+
+        if ($tab === 'aditif') {
+            $data['aditifItemMatrix'] = (new KpiSaPartsBreakdownService())->generateAditifItemMatrix($period ?: null);
+        }
+
+        if ($tab === 'tmo') {
+            $data['tmoBySa'] = (new KpiSaPartsBreakdownService())->generateTmoBySa($period ?: null);
         }
 
         return view('dashboard/kpi_sa', $data);
@@ -114,6 +122,11 @@ class DashboardController extends BaseController
         fclose($out);
 
         return $this->response->setBody($csv);
+    }
+
+    public function crtVin()
+    {
+        return view('dashboard/crt_vin');
     }
 
     public function nbaNbo()

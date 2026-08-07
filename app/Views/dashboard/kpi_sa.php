@@ -8,6 +8,7 @@
  * @var int $saCount
  * @var string $tab
  * @var array|null $partsBreakdown  present only when $tab is 'ban' or 'baterai'
+ * @var array|null $aditifItemMatrix  present only when $tab is 'aditif'
  */
 function rupiah(float $v): string
 {
@@ -47,6 +48,16 @@ function achievementRole(?float $pct): string
     return 'critical';
 }
 
+/** GAP = shortfall from target (TGT - ACT), only shown when actual is under target. */
+function gapValue(?float $actual, ?float $perSaTarget): ?float
+{
+    if ($perSaTarget === null || $actual === null || $actual >= $perSaTarget) {
+        return null;
+    }
+
+    return $perSaTarget - $actual;
+}
+
 $saCountForTarget = ($target['jumlah_sa'] ?? 0) > 0 ? (int) $target['jumlah_sa'] : null;
 
 // KPI Unit table columns, in the confirmed display order. targetField is null where no
@@ -70,6 +81,7 @@ $tabs = [
     'aditif'         => 'Aditif',
     'ban'            => 'Ban',
     'baterai'        => 'Baterai',
+    'tmo'            => 'TMO Sales',
 ];
 
 function tabUrl(string $tab, string $period): string
@@ -181,16 +193,31 @@ function tabUrl(string $tab, string $period): string
 
         <?php if ($tab === 'unit-finansial'): ?>
             <h2>KPI Unit</h2>
-            <p class="section-sub">CPUS = SBE+GRP+LUB. NON CPUS = PDS+SBI+TWC. Klik judul kolom untuk urutkan.</p>
+            <p class="section-sub">CPUS = SBE+GRP+LUB. NON CPUS = PDS+SBI+TWC. Kategori dengan target ditampilkan TGT/ACT/ACH/GAP. Klik judul kolom untuk urutkan.</p>
             <div class="table-wrap">
             <table class="sortable" id="table-kpi-unit">
                 <thead>
                     <tr>
-                        <th>SA<span class="sort-arrow"></span></th>
-                        <?php foreach ($unitColumns as [$key, $label, $targetField]): ?>
-                            <th><?= esc($label) ?><span class="sort-arrow"></span></th>
-                            <?php if ($targetField !== null && $saCountForTarget): ?>
-                                <th>%<?= esc($label) ?><span class="sort-arrow"></span></th>
+                        <th rowspan="2">SA<span class="sort-arrow"></span></th>
+                        <?php foreach ($unitColumns as [$key, $label, $targetField]):
+                            $hasTarget = $targetField !== null && $saCountForTarget;
+                        ?>
+                            <?php if ($hasTarget): ?>
+                                <th colspan="4"><?= esc($label) ?></th>
+                            <?php else: ?>
+                                <th rowspan="2"><?= esc($label) ?><span class="sort-arrow"></span></th>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </tr>
+                    <tr>
+                        <?php foreach ($unitColumns as [$key, $label, $targetField]):
+                            $hasTarget = $targetField !== null && $saCountForTarget;
+                        ?>
+                            <?php if ($hasTarget): ?>
+                                <th>TGT<span class="sort-arrow"></span></th>
+                                <th>ACT<span class="sort-arrow"></span></th>
+                                <th>ACH<span class="sort-arrow"></span></th>
+                                <th>GAP<span class="sort-arrow"></span></th>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </tr>
@@ -200,16 +227,22 @@ function tabUrl(string $tab, string $period): string
                         <tr>
                             <td><?= esc($saCode) ?></td>
                             <?php foreach ($unitColumns as [$key, $label, $targetField]):
-                                $actual = $row[$key];
+                                $actual    = $row[$key];
+                                $hasTarget = $targetField !== null && $saCountForTarget;
                             ?>
-                                <td data-sort="<?= $actual ?>"><?= angka($actual) ?></td>
-                                <?php if ($targetField !== null && $saCountForTarget):
+                                <?php if (!$hasTarget): ?>
+                                    <td data-sort="<?= $actual ?>"><?= angka($actual) ?></td>
+                                <?php else:
                                     $tgtBesaran  = $target[$targetField] ?? null;
                                     $perSaTarget = $tgtBesaran !== null ? ((float) $tgtBesaran / $saCountForTarget) : null;
                                     $pct         = achievement($actual, $perSaTarget);
                                     $role        = achievementRole($pct);
+                                    $gap         = gapValue($actual, $perSaTarget);
                                 ?>
-                                    <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                    <td data-sort="<?= $perSaTarget ?? -1 ?>"><?= $perSaTarget !== null ? angka($perSaTarget) : '—' ?></td>
+                                    <td data-sort="<?= $actual ?>"><?= angka($actual) ?></td>
+                                    <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 1) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                    <td data-sort="<?= $gap ?? 0 ?>"><?= $gap !== null ? angka($gap) : '—' ?></td>
                                 <?php endif; ?>
                             <?php endforeach; ?>
                         </tr>
@@ -217,11 +250,24 @@ function tabUrl(string $tab, string $period): string
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td>Total</td>
-                        <?php foreach ($unitColumns as [$key, $label, $targetField]): ?>
-                            <td><?= angka($company[$key]) ?></td>
-                            <?php if ($targetField !== null && $saCountForTarget): ?>
-                                <td>—</td>
+                        <td>CABANG</td>
+                        <?php foreach ($unitColumns as [$key, $label, $targetField]):
+                            $companyActual = $company[$key];
+                            $hasTarget     = $targetField !== null && $saCountForTarget;
+                        ?>
+                            <?php if (!$hasTarget): ?>
+                                <td><?= angka($companyActual) ?></td>
+                            <?php else:
+                                $companyTgt = $target[$targetField] ?? null;
+                                $companyTgt = $companyTgt !== null ? (float) $companyTgt : null;
+                                $pct        = achievement($companyActual, $companyTgt);
+                                $role       = achievementRole($pct);
+                                $gap        = gapValue($companyActual, $companyTgt);
+                            ?>
+                                <td><?= $companyTgt !== null ? angka($companyTgt) : '—' ?></td>
+                                <td><?= angka($companyActual) ?></td>
+                                <td><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                <td><?= $gap !== null ? angka($gap) : '—' ?></td>
                             <?php endif; ?>
                         <?php endforeach; ?>
                     </tr>
@@ -229,54 +275,90 @@ function tabUrl(string $tab, string $period): string
             </table>
             </div>
 
+            <?php
+            // KPI Finansial columns -- Jasa/Genuine/Non-Genuine/Sublet/Revenue all have a
+            // kpi_targets field, so (per the same grouped TGT/ACT/ACH/GAP treatment as KPI Unit
+            // above) each gets the full group, not just Revenue as before.
+            $financeColumns = [
+                ['jasa',        'Labor Sales (Jasa)', 'target_jasa'],
+                ['genuine',     'Part Sales',          'target_genuine'],
+                ['non_genuine', 'Aditif',              'target_non_genuine'],
+                ['sublet',      'Sublet',              'target_sublet'],
+                ['revenue',     'Revenue',             'target_revenue'],
+            ];
+            ?>
             <h2>KPI Finansial</h2>
-            <p class="section-sub">Breakdown Jasa, Part Genuine, Part Non-Genuine (termasuk Aditif), dan Sublet. Klik judul kolom untuk urutkan.</p>
+            <p class="section-sub">Breakdown Labor Sales (Jasa), Part Sales (Genuine), Aditif (Non-Genuine), Sublet, dan Revenue. Klik judul kolom untuk urutkan.</p>
             <div class="table-wrap">
             <table class="sortable" id="table-kpi-finansial">
                 <thead>
                     <tr>
-                        <th>SA<span class="sort-arrow"></span></th>
-                        <th>Jasa<span class="sort-arrow"></span></th>
-                        <th>Genuine<span class="sort-arrow"></span></th>
-                        <th>Non-Genuine<span class="sort-arrow"></span></th>
-                        <th>Sublet<span class="sort-arrow"></span></th>
-                        <th>Revenue<span class="sort-arrow"></span></th>
-                        <?php if ($saCountForTarget): ?><th>Target<span class="sort-arrow"></span></th><th>%<span class="sort-arrow"></span></th><?php endif; ?>
+                        <th rowspan="2">SA<span class="sort-arrow"></span></th>
+                        <?php foreach ($financeColumns as [$key, $label, $targetField]): ?>
+                            <?php if ($saCountForTarget): ?>
+                                <th colspan="4"><?= esc($label) ?></th>
+                            <?php else: ?>
+                                <th rowspan="2"><?= esc($label) ?><span class="sort-arrow"></span></th>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </tr>
+                    <tr>
+                        <?php foreach ($financeColumns as [$key, $label, $targetField]): ?>
+                            <?php if ($saCountForTarget): ?>
+                                <th>TGT<span class="sort-arrow"></span></th>
+                                <th>ACT<span class="sort-arrow"></span></th>
+                                <th>ACH<span class="sort-arrow"></span></th>
+                                <th>GAP<span class="sort-arrow"></span></th>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($bySa as $saCode => $row):
-                        $perSaTarget = $saCountForTarget && ($target['target_revenue'] ?? null) !== null
-                            ? ((float) $target['target_revenue'] / $saCountForTarget) : null;
-                        $pct  = achievement($row['revenue'], $perSaTarget);
-                        $role = achievementRole($pct);
-                    ?>
+                    <?php foreach ($bySa as $saCode => $row): ?>
                         <tr>
                             <td><?= esc($saCode) ?></td>
-                            <td data-sort="<?= $row['jasa'] ?>"><?= rupiah($row['jasa']) ?></td>
-                            <td data-sort="<?= $row['genuine'] ?>"><?= rupiah($row['genuine']) ?></td>
-                            <td data-sort="<?= $row['non_genuine'] ?>"><?= rupiah($row['non_genuine']) ?></td>
-                            <td data-sort="<?= $row['sublet'] ?>"><?= rupiah($row['sublet']) ?></td>
-                            <td data-sort="<?= $row['revenue'] ?>"><?= rupiah($row['revenue']) ?></td>
-                            <?php if ($saCountForTarget): ?>
-                                <td data-sort="<?= $perSaTarget ?? 0 ?>"><?= $perSaTarget !== null ? rupiah($perSaTarget) : '—' ?></td>
-                                <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
-                            <?php endif; ?>
+                            <?php foreach ($financeColumns as [$key, $label, $targetField]):
+                                $actual = $row[$key];
+                            ?>
+                                <?php if (!$saCountForTarget): ?>
+                                    <td data-sort="<?= $actual ?>"><?= rupiah($actual) ?></td>
+                                <?php else:
+                                    $tgtBesaran  = $target[$targetField] ?? null;
+                                    $perSaTarget = $tgtBesaran !== null ? ((float) $tgtBesaran / $saCountForTarget) : null;
+                                    $pct         = achievement($actual, $perSaTarget);
+                                    $role        = achievementRole($pct);
+                                    $gap         = gapValue($actual, $perSaTarget);
+                                ?>
+                                    <td data-sort="<?= $perSaTarget ?? -1 ?>"><?= $perSaTarget !== null ? rupiah($perSaTarget) : '—' ?></td>
+                                    <td data-sort="<?= $actual ?>"><?= rupiah($actual) ?></td>
+                                    <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 1) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                    <td data-sort="<?= $gap ?? 0 ?>"><?= $gap !== null ? rupiah($gap) : '—' ?></td>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td>Total</td>
-                        <td><?= rupiah($company['jasa']) ?></td>
-                        <td><?= rupiah($company['genuine']) ?></td>
-                        <td><?= rupiah($company['non_genuine']) ?></td>
-                        <td><?= rupiah($company['sublet']) ?></td>
-                        <td><?= rupiah($company['revenue']) ?></td>
-                        <?php if ($saCountForTarget): ?>
-                            <td><?= rupiah((float) ($target['target_revenue'] ?? 0)) ?></td>
-                            <td>—</td>
-                        <?php endif; ?>
+                        <td>CABANG</td>
+                        <?php foreach ($financeColumns as [$key, $label, $targetField]):
+                            $companyActual = $company[$key];
+                        ?>
+                            <?php if (!$saCountForTarget): ?>
+                                <td><?= rupiah($companyActual) ?></td>
+                            <?php else:
+                                $companyTgt = $target[$targetField] ?? null;
+                                $companyTgt = $companyTgt !== null ? (float) $companyTgt : null;
+                                $pct        = achievement($companyActual, $companyTgt);
+                                $role       = achievementRole($pct);
+                                $gap        = gapValue($companyActual, $companyTgt);
+                            ?>
+                                <td><?= $companyTgt !== null ? rupiah($companyTgt) : '—' ?></td>
+                                <td><?= rupiah($companyActual) ?></td>
+                                <td><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                <td><?= $gap !== null ? rupiah($gap) : '—' ?></td>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
                     </tr>
                 </tfoot>
             </table>
@@ -326,6 +408,53 @@ function tabUrl(string $tab, string $period): string
             </table>
             </div>
 
+            <?php if ($tab === 'aditif' && $aditifItemMatrix['period'] !== null): ?>
+                <h2>Chemical Monitoring</h2>
+                <p class="section-sub">Qty item Aditif per SA, diatribusikan lewat nomor WO (scc → uein) — periode <?= esc($aditifItemMatrix['period']) ?>.</p>
+                <div class="table-wrap">
+                <table class="sortable" id="table-chemical-monitoring">
+                    <thead>
+                        <tr>
+                            <th>No<span class="sort-arrow"></span></th>
+                            <th>Kode<span class="sort-arrow"></span></th>
+                            <th>Nama<span class="sort-arrow"></span></th>
+                            <?php foreach ($aditifItemMatrix['saCodes'] as $saCode): ?>
+                                <th><?= esc($saCode) ?><span class="sort-arrow"></span></th>
+                            <?php endforeach; ?>
+                            <th>SUM<span class="sort-arrow"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php $no = 1; foreach ($aditifItemMatrix['items'] as $kode => $item): ?>
+                            <tr>
+                                <td><?= $no++ ?></td>
+                                <td><?= esc($kode) ?></td>
+                                <td><?= esc($item['nama']) ?></td>
+                                <?php foreach ($aditifItemMatrix['saCodes'] as $saCode):
+                                    $qty = $item['bySa'][$saCode] ?? 0;
+                                ?>
+                                    <td data-sort="<?= $qty ?>"><?= $qty > 0 ? angka($qty) : '' ?></td>
+                                <?php endforeach; ?>
+                                <td data-sort="<?= $item['total'] ?>"><?= angka($item['total']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">Total</td>
+                            <?php foreach ($aditifItemMatrix['saCodes'] as $saCode): ?>
+                                <td><?= angka($aditifItemMatrix['saTotals'][$saCode] ?? 0) ?></td>
+                            <?php endforeach; ?>
+                            <td><?= angka($aditifItemMatrix['grandTotal']) ?></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                </div>
+                <?php if ($aditifItemMatrix['unmapped'] > 0): ?>
+                    <p class="unmapped-note">Tidak teratribusi ke SA manapun (WO tidak ditemukan di data uein): <?= angka($aditifItemMatrix['unmapped']) ?> qty.</p>
+                <?php endif; ?>
+            <?php endif; ?>
+
         <?php elseif ($tab === 'ban' || $tab === 'baterai'):
             $label = $tab === 'ban' ? 'Ban' : 'Baterai';
         ?>
@@ -356,6 +485,75 @@ function tabUrl(string $tab, string $period): string
                 </div>
                 <?php if ($partsBreakdown['unmapped']['qty'] > 0): ?>
                     <p class="unmapped-note">Tidak teratribusi ke SA manapun (WO tidak ditemukan di data uein): <?= angka($partsBreakdown['unmapped']['qty']) ?> qty, <?= rupiah($partsBreakdown['unmapped']['nominal']) ?>.</p>
+                <?php endif; ?>
+            <?php endif; ?>
+
+        <?php elseif ($tab === 'tmo'): ?>
+            <h2>TMO Sales per SA</h2>
+            <p class="section-sub">Liter TMO (Oli) per SA, diatribusikan lewat nomor WO (scc → uein). Baris tanpa WO yang cocok masuk "Tidak Teratribusi" di bawah.</p>
+            <?php if ($tmoBySa['period'] === null): ?>
+                <p class="no-target">Belum ada data TMO.</p>
+            <?php else:
+                $tmoCompanyTotal = array_sum($tmoBySa['bySa']);
+                $tmoCompanyTgt   = ($target['target_tmo'] ?? null) !== null ? (float) $target['target_tmo'] : null;
+            ?>
+                <div class="table-wrap">
+                <table class="sortable" id="table-tmo">
+                    <thead>
+                        <tr>
+                            <th>SA<span class="sort-arrow"></span></th>
+                            <?php if ($saCountForTarget): ?>
+                                <th>TGT (L)<span class="sort-arrow"></span></th>
+                            <?php endif; ?>
+                            <th>ACT (L)<span class="sort-arrow"></span></th>
+                            <?php if ($saCountForTarget): ?>
+                                <th>ACH<span class="sort-arrow"></span></th>
+                                <th>GAP (L)<span class="sort-arrow"></span></th>
+                            <?php endif; ?>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($tmoBySa['bySa'] as $saCode => $liter):
+                            $perSaTarget = $saCountForTarget && $tmoCompanyTgt !== null ? ($tmoCompanyTgt / $saCountForTarget) : null;
+                            $pct         = achievement($liter, $perSaTarget);
+                            $role        = achievementRole($pct);
+                            $gap         = gapValue($liter, $perSaTarget);
+                        ?>
+                            <tr>
+                                <td><?= esc($saCode) ?></td>
+                                <?php if ($saCountForTarget): ?>
+                                    <td data-sort="<?= $perSaTarget ?? -1 ?>"><?= $perSaTarget !== null ? angka($perSaTarget) : '—' ?></td>
+                                <?php endif; ?>
+                                <td data-sort="<?= $liter ?>"><?= angka($liter) ?></td>
+                                <?php if ($saCountForTarget): ?>
+                                    <td data-sort="<?= $pct ?? -1 ?>"><?php if ($pct !== null): ?><span class="pct-badge" style="background: var(--status-<?= $role ?>)"><?= number_format($pct, 1) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                    <td data-sort="<?= $gap ?? 0 ?>"><?= $gap !== null ? angka($gap) : '—' ?></td>
+                                <?php endif; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                    <tfoot>
+                        <?php
+                        $pctCabang  = achievement($tmoCompanyTotal, $tmoCompanyTgt);
+                        $roleCabang = achievementRole($pctCabang);
+                        $gapCabang  = gapValue($tmoCompanyTotal, $tmoCompanyTgt);
+                        ?>
+                        <tr>
+                            <td>CABANG</td>
+                            <?php if ($saCountForTarget): ?>
+                                <td><?= $tmoCompanyTgt !== null ? angka($tmoCompanyTgt) : '—' ?></td>
+                            <?php endif; ?>
+                            <td><?= angka($tmoCompanyTotal) ?></td>
+                            <?php if ($saCountForTarget): ?>
+                                <td><?php if ($pctCabang !== null): ?><span class="pct-badge" style="background: var(--status-<?= $roleCabang ?>)"><?= number_format($pctCabang, 0) ?>%</span><?php else: ?>—<?php endif; ?></td>
+                                <td><?= $gapCabang !== null ? angka($gapCabang) : '—' ?></td>
+                            <?php endif; ?>
+                        </tr>
+                    </tfoot>
+                </table>
+                </div>
+                <?php if ($tmoBySa['unmappedQty'] > 0 || $tmoBySa['unmappedLiter'] > 0): ?>
+                    <p class="unmapped-note">Tidak teratribusi ke SA manapun (WO tidak ditemukan di data uein): <?= angka($tmoBySa['unmappedLiter']) ?> liter. Item belum terpetakan ke master oli (tanpa konversi liter): <?= angka($tmoBySa['unmappedQty']) ?> qty.</p>
                 <?php endif; ?>
             <?php endif; ?>
         <?php endif; ?>
