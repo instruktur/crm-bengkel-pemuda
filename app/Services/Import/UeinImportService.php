@@ -21,6 +21,15 @@ class UeinImportService extends AbstractUpsertImportService
             return null;
         }
 
+        // Source file exports klp='0' (not a real klp_categories code) for a handful of job types
+        // (Hybrid Health Check, Battery Repair, Body Coating Maintenance, Diagnosa/Inspection) --
+        // these are general repair work, not SBE/LUB/PDS, so normalize to GRP. Otherwise they'd
+        // silently fall outside RfmCalculationService::CATEGORIES and never count toward RFM/NBA-NBO.
+        $klpCode = strtoupper((string) ($sourceRow['klp'] ?? ''));
+        if ($klpCode === '0') {
+            $klpCode = 'GRP';
+        }
+
         return [
             'no_wo'           => $noWo,
             'tanggal'         => ImportSupport::toDateString($sourceRow['tanggal'] ?? null),
@@ -31,7 +40,7 @@ class UeinImportService extends AbstractUpsertImportService
             'model_kendaraan' => (string) ($sourceRow['model_kendaraan'] ?? ''),
             'sa_code'         => (string) ($sourceRow['sa'] ?? ''),
             'mech_code'       => (string) ($sourceRow['mech'] ?? ''),
-            'klp_code'        => strtoupper((string) ($sourceRow['klp'] ?? '')),
+            'klp_code'        => $klpCode,
             'pekerjaan'       => (string) ($sourceRow['pekerjaan'] ?? ''),
             'rate'            => ImportSupport::decimal($sourceRow['rate'] ?? null),
             'arate'           => ImportSupport::decimal($sourceRow['arate'] ?? null),

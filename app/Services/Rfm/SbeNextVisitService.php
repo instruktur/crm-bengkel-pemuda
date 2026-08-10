@@ -16,13 +16,19 @@ use DateTime;
  * on record. Also attaches a cross-sell suggestion (highest-priority Sublet/Aditif item this
  * vehicle has never received) for vehicles that are due soon or overdue.
  *
+ * Gaps under MIN_REAL_INTERVAL_DAYS are dropped before averaging -- live data has vehicles with
+ * two SBE entries days apart (e.g. "SERVIS BERKALA 40.000 KM" then "50.000 KM" 3 days later), which
+ * is a rework/warranty redo, not a real revisit cadence, and would otherwise drag the average
+ * interval down to an unrealistically-soon prediction.
+ *
  * One row per vehicle (no_rangka unique) -- a rolling "current prediction" snapshot, re-upserted
  * each run, not a period-versioned history table like rfm_summary/nba_nbo_output.
  */
 class SbeNextVisitService
 {
-    private const DEFAULT_INTERVAL_DAYS = 180;
-    private const DUE_SOON_WINDOW_DAYS  = 30;
+    private const DEFAULT_INTERVAL_DAYS  = 180;
+    private const DUE_SOON_WINDOW_DAYS   = 30;
+    private const MIN_REAL_INTERVAL_DAYS = 30;
 
     /**
      * Combined Sublet+Aditif cross-sell priority list, from this session's attach-rate analysis
@@ -143,17 +149,16 @@ class SbeNextVisitService
         $lastDate = $last['tanggal'];
         $lastKm   = $this->parseKm($last['pekerjaan']);
 
-        if (count($visits) >= 2) {
-            $gaps = [];
-            for ($i = 1; $i < count($visits); $i++) {
-                $prev = new DateTime($visits[$i - 1]['tanggal']);
-                $curr = new DateTime($visits[$i]['tanggal']);
-                $gaps[] = (int) $curr->diff($prev)->days;
+        $gaps = [];
+        for ($i = 1; $i < count($visits); $i++) {
+            $prev = new DateTime($visits[$i - 1]['tanggal']);
+            $curr = new DateTime($visits[$i]['tanggal']);
+            $gap  = (int) $curr->diff($prev)->days;
+            if ($gap >= self::MIN_REAL_INTERVAL_DAYS) {
+                $gaps[] = $gap;
             }
-            $avgIntervalDays = (int) round(array_sum($gaps) / count($gaps));
-        } else {
-            $avgIntervalDays = null;
         }
+        $avgIntervalDays = $gaps !== [] ? (int) round(array_sum($gaps) / count($gaps)) : null;
 
         $intervalToUse   = $avgIntervalDays ?? self::DEFAULT_INTERVAL_DAYS;
         $predictedNext   = (new DateTime($lastDate))->modify("+{$intervalToUse} days");

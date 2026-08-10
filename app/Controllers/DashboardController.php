@@ -11,6 +11,8 @@ use App\Services\Report\SbeNextVisitListingService;
 use App\Services\Report\NbaNboListingService;
 use App\Services\Report\SubletReportService;
 use App\Services\Report\PartsReportService;
+use App\Services\Rfm\RfmCalculationService;
+use App\Services\Rfm\SbeNextVisitService;
 
 class DashboardController extends BaseController
 {
@@ -73,7 +75,15 @@ class DashboardController extends BaseController
         $tab = $this->request->getGet('tab');
         $tab = in_array($tab, ['sublet', 'aditif'], true) ? $tab : 'sublet';
 
-        return view('dashboard/kpi_sublet_aditif', ['tab' => $tab]);
+        $data = ['tab' => $tab];
+
+        if ($tab === 'sublet') {
+            $period   = $this->request->getGet('period');
+            $supplier = $this->request->getGet('supplier');
+            $data    += (new SubletReportService())->generateSupplierMatrix($supplier ?: null, $period ?: null);
+        }
+
+        return view('dashboard/kpi_sublet_aditif', $data);
     }
 
     public function kpiJourney()
@@ -163,6 +173,30 @@ class DashboardController extends BaseController
         fclose($out);
 
         return $this->response->setBody($csv);
+    }
+
+    /**
+     * Manual "Calculate Now" trigger for the NBA/NBO + Next SBE Visit dashboards, running the same
+     * RfmCalculationService + SbeNextVisitService sequence as `php spark rfm:calculate` (see
+     * RfmCalculateCommand) synchronously in the request. Exists because the Windows Scheduled Task
+     * that's supposed to run this 3x/month requires an interactive login and has been unreliable.
+     */
+    public function rfmCalculateNow()
+    {
+        try {
+            $rfmSummary       = (new RfmCalculationService())->run();
+            $nextVisitSummary = (new SbeNextVisitService())->run();
+
+            $totalVehicles = array_sum(array_column($rfmSummary, 'vehicles'));
+            $message = "Kalkulasi selesai — RFM: {$totalVehicles} kendaraan (SBE/GRP/LUB), "
+                . "Next SBE Visit: {$nextVisitSummary['vehicles']} kendaraan.";
+
+            return redirect()->back()->with('success', $message);
+        } catch (\Throwable $e) {
+            log_message('error', 'Kalkulasi RFM manual gagal: {msg}', ['msg' => $e->getMessage()]);
+
+            return redirect()->back()->with('error', 'Kalkulasi gagal: ' . $e->getMessage());
+        }
     }
 
     public function sublet()

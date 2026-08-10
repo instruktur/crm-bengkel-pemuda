@@ -77,6 +77,12 @@ $statusRole = [
         .filter-form select, .filter-form input[type=text] { padding: 6px 8px; font-size: 0.85rem; }
         .filter-form button { padding: 7px 16px; font-size: 0.85rem; }
         .export-link { font-size: 0.85rem; align-self: end; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; color: var(--text-primary); }
+        .calc-form { display: inline; }
+        .calc-button { font-size: 0.85rem; align-self: end; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary); cursor: pointer; }
+        .calc-button:hover { border-color: var(--text-secondary); }
+        .msg { padding: 10px 14px; margin-bottom: 16px; border-radius: 6px; font-size: 0.86rem; color: #fff; }
+        .msg-success { background: var(--status-good); }
+        .msg-error { background: var(--status-critical); }
 
         .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
         .tile { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--status-good); border-radius: 8px; padding: 12px 16px; }
@@ -105,7 +111,15 @@ $statusRole = [
         <h1>Next SBE</h1>
         <p class="subtitle">Prediksi kunjungan SBE berikutnya per kendaraan, dihitung dari jarak kunjungan historisnya sendiri (bukan ambang kalender pukul-rata), plus saran cross-sell item yang belum pernah didapat kendaraan itu.</p>
 
-        <form class="filter-form" method="get" action="<?= site_url('dashboard/sbe-next-visit') ?>">
+        <?php if (session()->getFlashdata('success')): ?>
+            <div class="msg msg-success"><?= esc(session()->getFlashdata('success')) ?></div>
+        <?php endif; ?>
+        <?php if (session()->getFlashdata('error')): ?>
+            <div class="msg msg-error"><?= esc(session()->getFlashdata('error')) ?></div>
+        <?php endif; ?>
+
+        <div class="filter-form">
+        <form method="get" action="<?= site_url('dashboard/sbe-next-visit') ?>" style="display: contents">
             <div class="field">
                 <label for="status">Status</label>
                 <select name="status" id="status">
@@ -120,8 +134,15 @@ $statusRole = [
                 <input type="text" name="search" id="search" value="<?= esc($filters['search'] ?? '') ?>">
             </div>
             <button type="submit">Filter</button>
-            <a class="export-link" href="<?= site_url('dashboard/sbe-next-visit/export') ?>?<?= qs() ?>">Download CSV</a>
         </form>
+            <?php if (session()->get('role') === 'admin'): ?>
+                <form class="calc-form" method="post" action="<?= site_url('dashboard/rfm/calculate') ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="calc-button" onclick="return confirm('Jalankan kalkulasi ulang RFM + Next SBE Visit sekarang? Proses ini bisa memakan waktu beberapa detik.')">Calculate Now</button>
+                </form>
+            <?php endif; ?>
+            <a class="export-link" href="<?= site_url('dashboard/sbe-next-visit/export') ?>?<?= qs() ?>">Download CSV</a>
+        </div>
 
         <div class="tiles">
             <?php foreach ($statusSummary as $status => $count): ?>
