@@ -14,7 +14,9 @@ use DateTime;
  *
  * Scope: per No Rangka (VIN), computed SEPARATELY for KLP = SBE, GRP, LUB.
  * - Data-quality filter: transactions under Rp50.000 are excluded entirely (not counted as a visit,
- *   not summed into Monetary) -- but ONLY for GRP; SBE and LUB are not filtered.
+ *   not summed into Monetary) for all three categories. This also drops negative nominals (credit/
+ *   adjustment entries seen live in rev.sbe) which would otherwise skew the Monetary total and the
+ *   "Rendah" value tier's lower bound.
  * - F (Frequency): visit count within a rolling 8-year window.
  * - Status (replaces a numeric Recency score): Aktif (<=12mo since last transaction), Pasif1 (<=18mo),
  *   Pasif2 (<=24mo), Pasif3 (>24mo).
@@ -25,11 +27,19 @@ use DateTime;
  * The transaction's "nominal" for a given KLP category comes from rev's matching column
  * (rev.sbe / rev.grp / rev.lub), joined to uein via no_wo -- uein carries the date and no_rangka,
  * rev carries the per-category nominal breakdown.
+ *
+ * uein-to-rev is a LEFT join, not inner: live data has recent WOs (concentrated in the last few
+ * days before "today") whose invoice/rev row hasn't been finalized yet -- an ordinary billing lag,
+ * not bad data. An inner join would silently drop these from Frequency and last_transaction_date
+ * too, not just Monetary, understating how recently/often a vehicle has actually visited. They're
+ * counted as a visit with 0 nominal for now and self-correct on the next run once rev catches up.
+ * The Rp50k floor only applies to rows that DO have a rev match (NULL bypasses it, an explicit
+ * below-floor value like 0.00 still doesn't).
  */
 class RfmCalculationService
 {
     private const CATEGORIES = ['SBE', 'GRP', 'LUB'];
-    private const MIN_GRP_NOMINAL = 50000;
+    private const MIN_NOMINAL = 50000;
 
     private ConnectionInterface $db;
 
@@ -73,8 +83,8 @@ class RfmCalculationService
                 ];
             }
 
-            $this->saveRfmSummary($rows);
-            $this->generateNbaNboOutput($rows, $period);
+            $this->saveRfmSummary($rows, $klpCode, $period);
+            $this->generateNbaNboOutput($rows, $klpCode, $period);
 
             $summary[$klpCode] = ['vehicles' => count($rows), 'statuses' => $statusCounts];
         }
@@ -92,13 +102,10 @@ class RfmCalculationService
 
         $builder = $this->db->table('uein u')
             ->select("u.no_rangka, r.{$nominalColumn} AS nominal, u.tanggal")
-            ->join('rev r', 'r.no_wo = u.no_wo')
+            ->join('rev r', 'r.no_wo = u.no_wo', 'left')
             ->where('u.klp_code', $klpCode)
-            ->where('u.no_rangka !=', '');
-
-        if ($klpCode === 'GRP') {
-            $builder->where("r.{$nominalColumn} >=", self::MIN_GRP_NOMINAL);
-        }
+            ->where('u.no_rangka !=', '')
+            ->where("(r.{$nominalColumn} IS NULL OR r.{$nominalColumn} >= " . self::MIN_NOMINAL . ')', null, false);
 
         $result = [];
         foreach ($builder->get()->getResultArray() as $row) {
@@ -173,8 +180,19 @@ class RfmCalculationService
         return 'Pasif3';
     }
 
-    private function saveRfmSummary(array $rows): void
+    /**
+     * aggregate() recomputes the FULL vehicle set for this klp_code+period from scratch every run,
+     * so any row left over in the table for this klp_code+period that ISN'T in $rows belongs to a
+     * vehicle that no longer qualifies (e.g. dropped below the Rp50k floor) -- delete before
+     * inserting so stale rows don't linger under the same (no_rangka, klp_code, period) key.
+     */
+    private function saveRfmSummary(array $rows, string $klpCode, string $period): void
     {
+        $this->db->table('rfm_summary')
+            ->where('klp_code', $klpCode)
+            ->where('period', $period)
+            ->delete();
+
         if ($rows === []) {
             return;
         }
@@ -185,8 +203,13 @@ class RfmCalculationService
         }
     }
 
-    private function generateNbaNboOutput(array $rfmRows, string $period): void
+    private function generateNbaNboOutput(array $rfmRows, string $klpCode, string $period): void
     {
+        $this->db->table('nba_nbo_output')
+            ->where('klp_code', $klpCode)
+            ->where('period', $period)
+            ->delete();
+
         if ($rfmRows === []) {
             return;
         }

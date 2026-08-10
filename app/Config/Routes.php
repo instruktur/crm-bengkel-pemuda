@@ -42,5 +42,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
         $routes->get('sublet-job-targets', 'SubletJobTargetController::index');
         $routes->get('sublet-job-targets/(:num)/edit', 'SubletJobTargetController::editForm/$1');
         $routes->post('sublet-job-targets/(:num)', 'SubletJobTargetController::save/$1');
+
+        $routes->post('dashboard/rfm/calculate', 'DashboardController::rfmCalculateNow');
     });
 });
