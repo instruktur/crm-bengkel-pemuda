@@ -103,6 +103,12 @@ function val(string $field, $target, $default = ''): string
             <input type="number" step="1" name="target_revenue" id="target_revenue" value="<?= esc(val('target_revenue', $target, 0)) ?>" min="0">
         </fieldset>
 
+        <fieldset>
+            <legend>TMO Sales</legend>
+            <label for="target_tmo">Target TMO (Liter)</label>
+            <input type="number" step="0.01" name="target_tmo" id="target_tmo" value="<?= esc(val('target_tmo', $target, 0)) ?>" min="0">
+        </fieldset>
+
         <button type="submit">Simpan</button>
         <a class="cancel" href="<?= site_url('kpi-targets?tahun=' . $tahun) ?>">Batal</a>
     </form>
