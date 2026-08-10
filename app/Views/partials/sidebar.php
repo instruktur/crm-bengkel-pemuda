@@ -30,6 +30,7 @@ $navGroups = [
     ],
     'CRT-VIN' => [
         ['crt-vin', 'CRT-VIN', site_url('dashboard/crt-vin')],
+        ['crt-vin-history', 'History Service', site_url('dashboard/crt-vin/history')],
     ],
 ];
 

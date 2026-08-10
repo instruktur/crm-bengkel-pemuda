@@ -11,6 +11,7 @@ use App\Services\Report\SbeNextVisitListingService;
 use App\Services\Report\NbaNboListingService;
 use App\Services\Report\SubletReportService;
 use App\Services\Report\PartsReportService;
+use App\Services\Report\VehicleHistoryService;
 use App\Services\Rfm\RfmCalculationService;
 use App\Services\Rfm\SbeNextVisitService;
 
@@ -137,6 +138,14 @@ class DashboardController extends BaseController
     public function crtVin()
     {
         return view('dashboard/crt_vin');
+    }
+
+    public function crtVinHistory()
+    {
+        $search = (string) $this->request->getGet('search');
+        $data   = (new VehicleHistoryService())->generate($search);
+
+        return view('dashboard/crt_vin_history', $data);
     }
 
     public function nbaNbo()

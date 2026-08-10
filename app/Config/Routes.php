@@ -18,6 +18,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('dashboard/kpi-sublet-aditif', 'DashboardController::kpiSubletAditif');
     $routes->get('dashboard/sbe-next-visit', 'DashboardController::sbeNextVisit');
     $routes->get('dashboard/crt-vin', 'DashboardController::crtVin');
+    $routes->get('dashboard/crt-vin/history', 'DashboardController::crtVinHistory');
     $routes->get('dashboard/sbe-next-visit/export', 'DashboardController::sbeNextVisitExport');
     $routes->get('dashboard/nba-nbo', 'DashboardController::nbaNbo');
     $routes->get('dashboard/nba-nbo/export', 'DashboardController::nbaNboExport');
