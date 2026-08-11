@@ -3,6 +3,8 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Models\UserMenuPermissionModel;
+use App\Libraries\MenuRegistry;
 
 class UserManagementController extends BaseController
 {
@@ -15,7 +17,9 @@ class UserManagementController extends BaseController
 
     public function createForm()
     {
-        return view('users/form', ['user' => null]);
+        // New users default to full access (product decision -- nobody is locked out by default,
+        // admin restricts from here rather than starting from zero).
+        return view('users/form', ['user' => null, 'allowedKeys' => MenuRegistry::allKeys()]);
     }
 
     public function store()
@@ -39,6 +43,8 @@ class UserManagementController extends BaseController
             return redirect()->back()->withInput()->with('errors', $model->errors());
         }
 
+        $this->syncMenuPermissions($model->getInsertID());
+
         return redirect()->to('/users')->with('success', 'User berhasil dibuat.');
     }
 
@@ -49,7 +55,9 @@ class UserManagementController extends BaseController
             return redirect()->to('/users')->with('error', 'User tidak ditemukan.');
         }
 
-        return view('users/form', ['user' => $user]);
+        $allowedKeys = (new UserMenuPermissionModel())->allowedKeysFor($id);
+
+        return view('users/form', ['user' => $user, 'allowedKeys' => $allowedKeys]);
     }
 
     public function update(int $id)
@@ -94,7 +102,22 @@ class UserManagementController extends BaseController
             return redirect()->back()->withInput()->with('errors', $model->errors());
         }
 
+        $this->syncMenuPermissions($id);
+
         return redirect()->to('/users')->with('success', 'User berhasil diperbarui.');
+    }
+
+    /**
+     * Report menu checkboxes only matter for viewer accounts (admin always sees every menu,
+     * see partials/sidebar.php), but we save whatever was submitted regardless of role so the
+     * permission set is already correct if this user is ever demoted from admin to viewer later.
+     */
+    private function syncMenuPermissions(int $userId): void
+    {
+        $submitted = (array) $this->request->getPost('menu_keys');
+        $valid     = array_intersect($submitted, MenuRegistry::allKeys());
+
+        (new UserMenuPermissionModel())->syncFor($userId, $valid);
     }
 
     public function toggleActive(int $id)
