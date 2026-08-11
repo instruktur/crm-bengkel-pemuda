@@ -5,6 +5,8 @@ namespace App\Commands;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 use App\Models\UserModel;
+use App\Models\UserMenuPermissionModel;
+use App\Libraries\MenuRegistry;
 
 /**
  * Usage: php spark user:create "Nama" email@example.com password123 admin
@@ -39,13 +41,17 @@ class UserCreateCommand extends BaseCommand
             return;
         }
 
-        $model->insert([
+        $userId = $model->insert([
             'name'          => $name,
             'email'         => $email,
             'password_hash' => password_hash($password, PASSWORD_DEFAULT),
             'role'          => $role,
             'active'        => 1,
         ]);
+
+        // Same "default = full access" contract as UserManagementController::createForm() --
+        // without this, a CLI-created user starts with zero report menus visible in the sidebar.
+        (new UserMenuPermissionModel())->syncFor((int) $userId, MenuRegistry::allKeys());
 
         CLI::write("User created: {$name} <{$email}> ({$role})", 'green');
     }

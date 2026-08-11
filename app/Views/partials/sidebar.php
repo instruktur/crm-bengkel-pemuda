@@ -13,26 +13,31 @@
 $active = $active ?? null;
 $isAdmin = session()->get('role') === 'admin';
 
-$navGroups = [
-    'Dashboard' => [
-        ['wip-aging',   'WIP Aging',   site_url('dashboard/wip-aging')],
-        ['kpi-journey', 'KPI Journey', site_url('dashboard/kpi-journey')],
-    ],
-    'KPI' => [
-        ['kpi-cabang',         'KPI Cabang',          site_url('dashboard/kpi-cabang')],
-        ['kpi-sa',              'KPI SA',               site_url('dashboard/kpi-sa')],
-        ['kpi-teknisi',         'KPI Teknisi',          site_url('dashboard/kpi-teknisi')],
-        ['kpi-sublet-aditif',   'KPI Sublet & Aditif',  site_url('dashboard/kpi-sublet-aditif')],
-    ],
-    'NBA & NBO' => [
-        ['sbe-next-visit', 'Next SBE', site_url('dashboard/sbe-next-visit')],
-        ['nba-nbo', 'Isian NBA & NBO', site_url('dashboard/nba-nbo')],
-    ],
-    'CRT-VIN' => [
-        ['crt-vin', 'CRT-VIN', site_url('dashboard/crt-vin')],
-        ['crt-vin-history', 'History Service', site_url('dashboard/crt-vin/history')],
-    ],
-];
+/*
+ * Report menu visibility is per-user (see user_menu_permissions / MenuRegistry) -- admin always
+ * sees every report menu; viewer only sees menu_keys explicitly granted to them. This is
+ * sidebar-only (UI convenience, an explicit product decision -- not a server-side access
+ * control): a viewer who knows/guesses a report URL directly can still open it even if its menu
+ * item is hidden here.
+ */
+$allowedKeys = null;
+if (!$isAdmin) {
+    $allowedKeys = (new \App\Models\UserMenuPermissionModel())->allowedKeysFor((int) session()->get('userId'));
+}
+
+$navGroups = [];
+foreach (\App\Libraries\MenuRegistry::REPORT_MENUS as $groupLabel => $items) {
+    $visibleItems = [];
+    foreach ($items as [$key, $label, $path]) {
+        if ($allowedKeys !== null && !in_array($key, $allowedKeys, true)) {
+            continue;
+        }
+        $visibleItems[] = [$key, $label, site_url($path)];
+    }
+    if ($visibleItems !== []) {
+        $navGroups[$groupLabel] = $visibleItems;
+    }
+}
 
 $adminGroup = [
     'Setting' => [
@@ -70,6 +75,7 @@ $adminGroup = [
     .sidebar-user .role { display: block; color: var(--text-muted, #898781); text-transform: capitalize; }
     .nav-group { padding: 0 10px; margin-bottom: 14px; }
     .nav-group-label { padding: 0 4px; margin-bottom: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted, #898781); }
+    .nav-empty { padding: 7px 10px; font-size: 0.8rem; color: var(--text-muted, #898781); }
     .nav-link {
         display: block; padding: 7px 10px; border-radius: 6px; font-size: 0.86rem;
         color: var(--text-secondary, #52514e); text-decoration: none;
@@ -90,6 +96,11 @@ $adminGroup = [
             <span class="role"><?= esc(session()->get('role')) ?></span>
         </div>
         <nav>
+            <?php if ($navGroups === [] && !$isAdmin): ?>
+                <div class="nav-group">
+                    <div class="nav-empty">Belum ada menu yang bisa diakses. Hubungi admin.</div>
+                </div>
+            <?php endif; ?>
             <?php foreach ($navGroups as $groupLabel => $items): ?>
                 <div class="nav-group">
                     <div class="nav-group-label"><?= esc($groupLabel) ?></div>
