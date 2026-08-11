@@ -8,10 +8,26 @@ use CodeIgniter\Model;
 
 class HarImportService extends AbstractUpsertImportService
 {
+    /**
+     * Indonesian AND English month names both map to the same month number -- some source
+     * exports write "01-January-2026" instead of "01-Januari-2026" depending on the Excel/OS
+     * locale that generated them, and rows silently vanish (mapRow() returns null) if the name
+     * isn't recognized, with no error surfaced anywhere. Found via a real HAR file that used
+     * English month names end to end.
+     */
     private const BULAN_ID = [
-        'januari' => 1, 'februari' => 2, 'maret' => 3, 'april' => 4,
-        'mei' => 5, 'juni' => 6, 'juli' => 7, 'agustus' => 8,
-        'september' => 9, 'oktober' => 10, 'november' => 11, 'desember' => 12,
+        'januari' => 1, 'january' => 1,
+        'februari' => 2, 'february' => 2,
+        'maret' => 3, 'march' => 3,
+        'april' => 4,
+        'mei' => 5, 'may' => 5,
+        'juni' => 6, 'june' => 6,
+        'juli' => 7, 'july' => 7,
+        'agustus' => 8, 'august' => 8,
+        'september' => 9,
+        'oktober' => 10, 'october' => 10,
+        'november' => 11,
+        'desember' => 12, 'december' => 12,
     ];
 
     protected function model(): Model
